@@ -370,6 +370,7 @@
   let stationSort = { key: 'station', direction: 'asc' };
   // ترتیب کارکنان داخل هر گروه محل خدمت؛ با کلیک روی سرستون‌ها عوض می‌شود.
   let assignSort = { key: 'name', direction: 'asc' };
+  let activeSortHeader = '';
   let selected = Object.create(null);
   let personId = '';
   let modal = null;
@@ -561,7 +562,8 @@
   // گروه (پیش‌فرض) یا گروه‌های محل خدمت داخل شهر.
   function sortHeader(key, label, sortState) {
     const sort = sortState || assignSort;
-    const active = sort.key === key;
+    const headerId = sortState === stationSort ? 'station:' + key : 'assign:' + key;
+    const active = activeSortHeader === headerId;
     const ascending = sort.direction === 'asc';
     return '<th class="module-sort-th' + (active ? ' is-sorted' : '') + '" aria-sort="' +
       (active ? (ascending ? 'ascending' : 'descending') : 'none') + '">' +
@@ -575,7 +577,8 @@
   // را برمی‌گرداند (قبلاً دکمه‌اش داخل سطر عنوان شهر بود).
   function cityHeader() {
     const ascending = citySort === 'asc';
-    return '<th class="module-sort-th is-sorted" aria-sort="' + (ascending ? 'ascending' : 'descending') + '">' +
+    const active = activeSortHeader === 'city';
+    return '<th class="module-sort-th' + (active ? ' is-sorted' : '') + '" aria-sort="' + (active ? (ascending ? 'ascending' : 'descending') : 'none') + '">' +
       '<button type="button" class="module-sort-btn" data-sp-sort-city title="مرتب‌سازی بر اساس مکان">' +
       '<span class="module-sort-label">مکان</span>' +
       '<span class="module-sort-caret" aria-hidden="true">' + (ascending ? '↑' : '↓') + '</span>' +
@@ -1508,6 +1511,7 @@
 
     if (target.closest('[data-sp-sort-city]')) {
       citySort = citySort === 'asc' ? 'desc' : 'asc';
+      activeSortHeader = 'city';
       refresh();
       return;
     }
@@ -1520,6 +1524,7 @@
       const sort = key === 'station' ? stationSort : assignSort;
       if (sort.key === key) sort.direction = sort.direction === 'asc' ? 'desc' : 'asc';
       else { sort.key = key; sort.direction = 'asc'; }
+      activeSortHeader = (sort === stationSort ? 'station:' : 'assign:') + key;
       refresh();
       return;
     }
