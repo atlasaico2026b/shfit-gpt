@@ -3449,7 +3449,7 @@ function renderTable(moduleKey, data) {
       ? '<div class="program-list">' + visible.map(function (record) {
         const p = record.title || 'بدون عنوان';
         const k = record.key || '';
-        return '<div class="program-list-item'><div class="program-list-title">' + esc(p) + '</div><div class="program-list-meta">' + (record.status ? 'وضعیت: ' + esc(record.status) : '') + '</div></div>';
+        return '<div class="program-list-item"><div class="program-list-title">' + esc(p) + '</div><div class="program-list-meta">' + (record.status ? 'وضعیت: ' + esc(record.status) : '') + '</div></div>';
       }).join('') + '</div>'
       : '<div class="module-empty">هنوز برنامه‌ای ثبت نشده. با «برنامهٔ جدید» اولین هدف یا برنامه را بساز، بعد مراحلش را اضافه کن تا درصد پیشرفت خودکار محاسبه شود.</div>';
     section.innerHTML = rootWrap(
