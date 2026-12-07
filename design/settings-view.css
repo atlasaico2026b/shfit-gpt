@@ -750,3 +750,17 @@ html[data-atlas-theme="theme-two"] .cloud-theme-note { display: block; }
   .settings-appearance-host .theme-option-state,
   .atlas-dashboard-settings-host .theme-option-state { display: none; }
 }
+
+
+/* تب ظاهر و رنگ‌ها: پنل تنظیمات در اینجا محتوای درون‌صفحه‌ای است، نه پنجرهٔ شناور. */
+.settings-appearance-host > #settingsPanel {
+  position: static !important;
+  inset: auto !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.settings-appearance-host > #settingsPanel.open {
+  display: block !important;
+  animation: none !important;
+}
