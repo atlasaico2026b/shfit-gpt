@@ -150,11 +150,31 @@
     // اسکرول افقی (نوارهای افقی، کشوی کارت‌ها) با مرورگر می‌ماند.
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
-    // ۱) ناحیهٔ اسکرول‌شوندهٔ زیر نشانگر همیشه برنده است.
-    const scroller = scrollerAt(event.target);
-    if (scroller) {
-      // در لبهٔ انتهایی، چرخ نباید به پنجرهٔ زیرین یا صفحه سرریز کند.
-      if (!canScroll(scroller, event.deltaY)) event.preventDefault();
+    // ۱) نزدیک‌ترین ناحیهٔ اسکرول‌شونده زیر نشانگر اولویت دارد.
+    // اگر آن ناحیه به ابتدا/انتهای محتوا رسیده باشد، اسکرول به جد اسکرول‌شونده
+    // بعدی (مثلاً خود پنل تنظیمات) منتقل می‌شود؛ در غیر این صورت چرخ موس قفل می‌شود.
+    let current = event.target && event.target.nodeType === 1
+      ? event.target
+      : (event.target && event.target.parentElement);
+    let firstScroller = null;
+    while (current && current !== document.body && current !== document.documentElement) {
+      if (scrollable(current, 'y')) {
+        if (!firstScroller) firstScroller = current;
+        if (canScroll(current, event.deltaY, 'y')) {
+          if (current !== firstScroller) {
+            const max = current.scrollHeight - current.clientHeight;
+            current.scrollTop = Math.max(0, Math.min(max, current.scrollTop + event.deltaY));
+            event.preventDefault();
+          }
+          event.stopPropagation();
+          return;
+        }
+      }
+      current = current.parentElement;
+    }
+    if (firstScroller) {
+      // هیچ جدی در این جهت فضای اسکرول ندارد؛ از حرکت صفحهٔ زیرین جلوگیری کن.
+      event.preventDefault();
       event.stopPropagation();
       return;
     }
