@@ -147,6 +147,22 @@
 
   function onWheel(event) {
     if (event.defaultPrevented || event.ctrlKey) return;
+
+    // تب «ظاهر برنامه» داخل خود پنل تنظیمات است. در این تب، چرخ موس را
+    // مستقیماً به پنل اصلی بده تا کنترل‌های داخلی یا لایه‌های فرزند آن را نبلعند.
+    const appearancePane = event.target && event.target.closest
+      ? event.target.closest('#settings-pane-appearance')
+      : null;
+    if (appearancePane) {
+      const settingsPanel = document.getElementById('settingsPanel');
+      if (settingsPanel && scrollable(settingsPanel, 'y')) {
+        const max = settingsPanel.scrollHeight - settingsPanel.clientHeight;
+        settingsPanel.scrollTop = Math.max(0, Math.min(max, settingsPanel.scrollTop + event.deltaY));
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     // اسکرول افقی (نوارهای افقی، کشوی کارت‌ها) با مرورگر می‌ماند.
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
