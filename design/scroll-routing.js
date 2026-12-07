@@ -181,6 +181,9 @@
 
     // ۲) حاشیهٔ پنل شناور: اسکرول به محتوای همان پنل.
     const overlay = overlayOf(event.target);
+    // پنل ظاهر داخل تب تنظیمات اصلی جاسازی شده است؛ دیگر نباید مانند پنجرهٔ شناور
+    // چرخ موس را مهار کند، چون اسکرول باید به صفحهٔ تنظیمات برسد.
+    if (overlay && overlay.id === 'settingsPanel' && overlay.closest('[data-settings-appearance-host]')) return;
     if (overlay) {
       const inner = scrollerIn(overlay, event.deltaY);
       if (inner) {
