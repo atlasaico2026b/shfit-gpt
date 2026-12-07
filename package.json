@@ -48,8 +48,7 @@
           ]
         }
       ],
-      "icon": "desktop/icon.ico",
-      "publisherName": "سپهر ممبینی"
+      "icon": "desktop/icon.ico"
     },
     "nsis": {
       "oneClick": false,
