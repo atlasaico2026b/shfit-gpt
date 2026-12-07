@@ -3,25 +3,24 @@ name: Build and Release ATLAS SHIFT for Windows
 on:
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'package.json'
       - 'desktop/**'
       - '.github/workflows/build-desktop.yml'
       - 'index.html'
+      - 'manifest.json'
       - 'app.js'
       - 'modules.js'
       - 'theme-two.js'
       - 'settings-tabs.js'
       - 'menu-manager.js'
       - 'visual-engine.js'
-      - 'manifest.json'
       - 'sw.js'
       - 'design/**'
+      - 'tests/desktop-performance.cjs'
 
 permissions:
   contents: write
@@ -29,53 +28,58 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-
       - name: Install build dependencies
         run: npm install --no-audit --no-fund
-
+      - name: Verify source and desktop performance configuration
+        run: |
+          node --check desktop/main.cjs
+          node tests/brand-logo.cjs
+          node tests/desktop-performance.cjs
+      - name: Generate Windows application icon from official logo
+        shell: pwsh
+        run: ./desktop/generate-icon.ps1
       - name: Build Windows installer
         run: npx electron-builder --win nsis --x64 --publish never
-
       - name: Build portable Windows app
         run: npx electron-builder --win portable --x64 --publish never
-
       - name: Upload Windows packages as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-Windows
+          name: ATLAS-SHIFT-Windows-v1.0.1
           path: |
-            dist/*.exe
+            dist/ATLAS-SHIFT-1.0.1-Setup.exe
+            dist/ATLAS-SHIFT-1.0.1-Portable.exe
           if-no-files-found: error
           retention-days: 30
-
       - name: Publish downloadable GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
+          tag_name: v1.0.1
           target_commitish: main
-          name: ATLAS SHIFT 1.0.0
+          name: ATLAS SHIFT 1.0.1
           body: |
-            ## ATLAS SHIFT for Windows
+            ## ATLAS SHIFT 1.0.1 for Windows
 
-            نسخه ویندوزی ATLAS SHIFT
+            طراحی و برنامه‌نویسی: **سپهر ممبینی**
 
             - **Setup:** نصب معمولی همراه با میانبر دسکتاپ و منوی شروع
             - **Portable:** اجرای مستقیم بدون نصب
+            - آیکون برنامه و فایل اجرایی از لوگوی رسمی ATLAS SHIFT ساخته شده است.
+            - کش فایل‌های دسکتاپ با ETag و اعتبارسنجی مجدد بهینه شده است.
 
             هر دو فایل برای ویندوز ۶۴ بیتی (x64) ساخته شده‌اند.
           files: |
-            dist/ATLAS-SHIFT-1.0.0-Setup.exe
-            dist/ATLAS-SHIFT-1.0.0-Portable.exe
+            dist/ATLAS-SHIFT-1.0.1-Setup.exe
+            dist/ATLAS-SHIFT-1.0.1-Portable.exe
           draft: false
           prerelease: false
           make_latest: true

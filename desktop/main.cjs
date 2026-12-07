@@ -85,12 +85,30 @@ const server = http.createServer((request, response) => {
       return;
     }
 
-    response.writeHead(200, {
-      'Content-Type': MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': stats.size,
+    const extension = path.extname(filePath).toLowerCase();
+    const isRevalidatedFile = ['.html', '.json'].includes(extension) || path.basename(filePath) === 'sw.js';
+    const cacheControl = isRevalidatedFile ? 'no-cache' : 'public, max-age=0, must-revalidate';
+    const etag = 'W/"' + stats.size.toString(16) + '-' + Math.trunc(stats.mtimeMs).toString(16) + '"';
+    const commonHeaders = {
+      'ETag': etag,
+      'Last-Modified': stats.mtime.toUTCString(),
+      'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'Cache-Control': path.basename(filePath) === 'sw.js' ? 'no-cache' : 'no-store'
+      'Referrer-Policy': 'no-referrer'
+    };
+
+    // Chromium can reuse cached static assets after a lightweight 304 response.
+    // The old no-store policy forced every CSS/JS/image request to reread the file.
+    if (request.headers['if-none-match'] === etag) {
+      response.writeHead(304, commonHeaders);
+      response.end();
+      return;
+    }
+
+    response.writeHead(200, {
+      ...commonHeaders,
+      'Content-Type': MIME_TYPES[extension] || 'application/octet-stream',
+      'Content-Length': stats.size
     });
 
     if (request.method === 'HEAD') {
@@ -118,7 +136,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#0a0c11',
-    icon: path.join(APP_ROOT, 'design', 'icons', 'icon-512.png'),
+    icon: path.join(APP_ROOT, 'desktop', 'icon.ico'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
