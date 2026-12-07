@@ -1,4 +1,4 @@
-name: Build ATLAS SHIFT for Windows
+name: Build and Release ATLAS SHIFT for Windows
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
       - 'design/**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -48,7 +48,7 @@ jobs:
       - name: Build portable Windows app
         run: npx electron-builder --win portable --x64 --publish never
 
-      - name: Upload Windows packages
+      - name: Upload Windows packages as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: ATLAS-SHIFT-Windows
@@ -56,3 +56,26 @@ jobs:
             dist/*.exe
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish downloadable GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: main
+          name: ATLAS SHIFT 1.0.0
+          body: |
+            ## ATLAS SHIFT for Windows
+
+            نسخه ویندوزی ATLAS SHIFT
+
+            - **Setup:** نصب معمولی همراه با میانبر دسکتاپ و منوی شروع
+            - **Portable:** اجرای مستقیم بدون نصب
+
+            هر دو فایل برای ویندوز ۶۴ بیتی (x64) ساخته شده‌اند.
+          files: |
+            dist/ATLAS-SHIFT-1.0.0-Setup.exe
+            dist/ATLAS-SHIFT-1.0.0-Portable.exe
+          draft: false
+          prerelease: false
+          make_latest: true
