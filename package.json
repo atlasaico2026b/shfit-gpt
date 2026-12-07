@@ -1,5 +1,67 @@
 {
+  "name": "atlas-shift",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ATLAS SHIFT — Persian RTL offline-first workforce and HSE operations app",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "desktop:build:nsis": "electron-builder --win nsis --x64",
+    "desktop:build:portable": "electron-builder --win portable --x64",
+    "desktop:build:win": "npm run desktop:build:nsis && npm run desktop:build:portable"
+  },
   "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1",
     "playwright": "^1.65.1"
+  },
+  "build": {
+    "appId": "ir.atlas.shift",
+    "productName": "ATLAS SHIFT",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/**",
+      "!dist/**",
+      "!.git/**",
+      "!.github/**",
+      "!.claude/**",
+      "!tests/**",
+      "!README.md",
+      "!package-lock.json"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "ATLAS-SHIFT-${version}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ATLAS SHIFT",
+      "uninstallDisplayName": "ATLAS SHIFT",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "ATLAS-SHIFT-${version}-Portable.${ext}"
+    }
   }
 }
