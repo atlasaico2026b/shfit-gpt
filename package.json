@@ -47,8 +47,7 @@
             "x64"
           ]
         }
-      ],
-      "artifactName": "ATLAS-SHIFT-${version}-${target}.${ext}"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -58,10 +57,12 @@
       "createStartMenuShortcut": true,
       "shortcutName": "ATLAS SHIFT",
       "uninstallDisplayName": "ATLAS SHIFT",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "ATLAS-SHIFT-${version}-Setup.${ext}"
     },
     "portable": {
       "artifactName": "ATLAS-SHIFT-${version}-Portable.${ext}"
     }
-  }
+  },
+  "author": "ATLAS SHIFT"
 }
