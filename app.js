@@ -182,8 +182,24 @@
   if($('#resetDashboardHeading'))$('#resetDashboardHeading').addEventListener('click',()=>saveDashboardHeading({dashboardTitle:'',dashboardSubtitle:''}));
   syncDashboardHeading();
   const phonebookCategory=$('#phonebookOptionCategory'),phonebookValue=$('#phonebookOptionValue'),phonebookList=$('#phonebookOptionList');
-  const phonebookOptionLabels={phoneLabel:'عنوان شماره تماس'};
-  let phonebookOptionData={};try{phonebookOptionData=JSON.parse(localStorage.getItem('atlasShiftPhonebookOptionsV1')||'{}');}catch(_){}
+  const phonebookOptionLabels={
+    area:'حوزه',city:'شهر',complex:'مجتمع',transferCenter:'مرکز انتقال نفت',
+    station:'ایستگاه مخابراتی',building:'ساختمان',unit:'واحد',
+    position:'سمت سازمانی',supervision:'سرپرستی',phoneLabel:'عنوان شماره تماس'
+  };
+  if(phonebookCategory){
+    phonebookCategory.innerHTML='';
+    Object.entries(phonebookOptionLabels).forEach(([value,label])=>{
+      const option=document.createElement('option');option.value=value;option.textContent=label;phonebookCategory.appendChild(option);
+    });
+  }
+  function readPhonebookOptionData(){
+    try{
+      const saved=JSON.parse(localStorage.getItem('atlasShiftPhonebookOptionsV1')||'{}');
+      return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
+    }catch(_){return {};}
+  }
+  let phonebookOptionData=readPhonebookOptionData();
   const pbTreeType=$('#pbTreeType'),pbTreeParent=$('#pbTreeParent'),pbTreeName=$('#pbTreeName'),pbLocationTreeView=$('#pbLocationTreeView'),pbOrgTreeView=$('#pbOrgTreeView');
   const pbTreeLabels={area:'حوزه',city:'شهر',complex:'مجتمع',transferCenter:'مرکز انتقال نفت',station:'ایستگاه مخابراتی',building:'ساختمان',supervision:'سرپرستی',unit:'واحد',unitHead:'رئیس واحد',position:'سمت سازمانی'};
   const pbTreeParents={area:[],city:['area'],complex:['city'],transferCenter:['city'],station:['city'],building:['complex','transferCenter','station'],supervision:[],unit:['supervision'],unitHead:['unit'],position:['unit']};
@@ -191,10 +207,25 @@
   // Migrate older records: organization nodes and stricter city -> site hierarchy remain user-editable.
   pbTreeNodes=pbTreeNodes.filter(n=>n&&n.id&&pbTreeLabels[n.type]).map(n=>({...n,parentId:n.parentId||''}));
   function pbTreeSave(){try{localStorage.setItem('atlasShiftPhonebookTreeV1',JSON.stringify(pbTreeNodes));}catch(_){toast('ذخیره ساختار درختی انجام نشد.');}}
-  function savePhonebookOptionData(){try{localStorage.setItem('atlasShiftPhonebookOptionsV1',JSON.stringify(phonebookOptionData));document.dispatchEvent(new CustomEvent('atlas-phonebook-options-updated'));renderPhonebookOptionList();}catch(_){toast('ذخیره فهرست انجام نشد.');}}
+  function savePhonebookOptionData(){
+    try{
+      localStorage.setItem('atlasShiftPhonebookOptionsV1',JSON.stringify(phonebookOptionData));
+      document.dispatchEvent(new CustomEvent('atlas-phonebook-options-updated'));
+      return true;
+    }catch(_){toast('ذخیره فهرست انجام نشد.');return false;}
+  }
+  function syncPhonebookOptionData(){
+    phonebookOptionData=readPhonebookOptionData();
+    renderPhonebookOptionList();
+  }
+  document.addEventListener('atlas-phonebook-options-updated',syncPhonebookOptionData);
   function pbTreeSyncOptions(){
     const types=['area','city','complex','transferCenter','station','building','supervision','unit','unitHead','position'];
-    types.forEach(type=>{phonebookOptionData[type]=[...new Set(pbTreeNodes.filter(n=>n.type===type).map(n=>n.name))].sort((a,b)=>a.localeCompare(b,'fa'));});
+    types.forEach(type=>{
+      const existing=Array.isArray(phonebookOptionData[type])?phonebookOptionData[type]:[];
+      const structural=pbTreeNodes.filter(n=>n.type===type).map(n=>n.name);
+      phonebookOptionData[type]=[...new Set([...existing,...structural])].sort((a,b)=>a.localeCompare(b,'fa'));
+    });
     savePhonebookOptionData();
     // واحدهای «ساختار سازمانی» همان واحدهای شغلی‌اند و به فهرست مشترک «واحدهای شغلی» هم می‌روند
     // تا در فرم کارمند قابل انتخاب باشند.
@@ -444,7 +475,9 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
   }
   function phonebookOptionsSave(options){
     try{
-      localStorage.setItem(PHONEBOOK_OPTIONS_KEY,JSON.stringify(options));
+      const stored=JSON.parse(localStorage.getItem(PHONEBOOK_OPTIONS_KEY)||'{}');
+      const current=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
+      localStorage.setItem(PHONEBOOK_OPTIONS_KEY,JSON.stringify({...current,...options}));
       document.dispatchEvent(new CustomEvent('atlas-phonebook-options-updated'));
       return true;
     }catch(_){toast('ذخیره فهرست انجام نشد؛ فضای ذخیره‌سازی مرورگر را بررسی کنید.');return false;}
@@ -501,7 +534,7 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     phonebookModalView=null;
   }
   function renderPhonebook(section){
-    let contacts=phonebookLoad(),editIndex=-1,options=phonebookOptionsLoad();
+    let contacts=phonebookLoad(),editIndex=-1,options=phonebookOptionsLoad(),syncPhonebookOptions=null;
     const escPb=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const fields=[
       ['name','نام و نام خانوادگی','text',true,false],
@@ -562,6 +595,7 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     modal.querySelector('[data-pb-modal-close]').addEventListener('click',()=>reset());
     phonebookModalView=()=>{
       document.removeEventListener('keydown',onModalKey,true);
+      if(syncPhonebookOptions)document.removeEventListener('atlas-phonebook-options-updated',syncPhonebookOptions);
       document.body.classList.remove('atlas-pb-modal-open');
       modal.remove();
     };
@@ -727,6 +761,11 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
         list.innerHTML=fieldOptions(key).map(value=>'<option value="'+escPb(value)+'"></option>').join('');
       });
     }
+    syncPhonebookOptions=()=>{
+      options=phonebookOptionsLoad();
+      fillDatalists();
+    };
+    document.addEventListener('atlas-phonebook-options-updated',syncPhonebookOptions);
     function refillFilters(){
       [[cityFilter,'city','همه شهرها'],[siteFilter,'complex','همه مجتمع‌ها'],[stationFilter,'station','همه ایستگاه‌ها']].forEach(([el,key,label])=>{
         const previous=el.value;el.innerHTML='';const first=document.createElement('option');first.value='';first.textContent=label;el.appendChild(first);
