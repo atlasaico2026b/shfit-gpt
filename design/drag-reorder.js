@@ -39,7 +39,7 @@
     this.handleSelector = this.opts.handleSelector || '[data-drag-handle]';
     this.lockedSelector = this.opts.lockedSelector || '[data-drag-locked]';
     this.ignoreSelector = this.opts.ignoreSelector ||
-      'input,select,textarea,[contenteditable="true"]';
+      'input,select,textarea,button:not(.is-drag-item),a:not(.is-drag-item),[contenteditable="true"]';
     this.touchMode = this.opts.touchMode || 'handle';
     this.axisMode = this.opts.axis || 'auto';
     this.state = null;
@@ -114,14 +114,10 @@
     if (!this.draggable(item)) return;
 
     var fromHandle = !!(this.handleSelector && target.closest(this.handleSelector));
-    if (event.pointerType !== 'mouse') {
-      if (this.touchMode === 'handle' && !fromHandle) return;
-      if (target.closest('input,select,textarea,button,a:not(.is-drag-item)')) {
-        if (!fromHandle) return;
-      }
-    } else if (!fromHandle && target.closest(this.ignoreSelector)) {
-      return;
-    }
+    if (event.pointerType !== 'mouse' && this.touchMode === 'handle' && !fromHandle) return;
+    // کلیک روی کنترل‌های داخل ردیف (ویرایش، حذف، ورودی، پیوند) باید به خودِ کنترل
+    // برسد؛ گرفتن اشاره‌گر روی ردیف، کلیک را به ردیف می‌دهد و دکمه هرگز کلیک نمی‌شود.
+    if (!fromHandle && target.closest(this.ignoreSelector)) return;
 
     var rect = item.getBoundingClientRect();
     this.state = {
