@@ -182,8 +182,31 @@
   if($('#resetDashboardHeading'))$('#resetDashboardHeading').addEventListener('click',()=>saveDashboardHeading({dashboardTitle:'',dashboardSubtitle:''}));
   syncDashboardHeading();
   const phonebookCategory=$('#phonebookOptionCategory'),phonebookValue=$('#phonebookOptionValue'),phonebookList=$('#phonebookOptionList');
-  const phonebookOptionLabels={phoneLabel:'عنوان شماره تماس'};
+  const phonebookOptionLabels={phoneLabel:'عنوان شماره تماس',area:'حوزه',city:'شهر',complex:'مجتمع / محل استقرار',transferCenter:'مرکز انتقال نفت',station:'ایستگاه مخابراتی',building:'ساختمان',unit:'واحد شغلی',position:'سمت سازمانی',supervision:'سرپرستی'};
   let phonebookOptionData={};try{phonebookOptionData=JSON.parse(localStorage.getItem('atlasShiftPhonebookOptionsV1')||'{}');}catch(_){}
+
+  // نقشه‌ی فیلدهای دفترچه به کلیدهای مرجع مشترک (برای همگام‌سازی با مدیریت منوها)
+  const phonebookRefMap={city:'workplaces',complex:'deploymentLocations',unit:'jobUnits',position:'jobTitles'};
+  // توابع کمکی برای خواندن مقادیر مرجع مشترک (مشابه linkedOptions در renderPhonebook)
+  function getLinkedOptions(key){
+    const api=window.ATLAS_MODULES;
+    const data=api&&typeof api.getData==='function'?api.getData():null;
+    if(!data)return [];
+    const refs=data.references||{};
+    const clean=list=>[...new Set((list||[]).map(v=>String(v==null?'':v).trim()).filter(Boolean))];
+    if(key==='position') return clean(refs.jobTitles||[]);
+    if(key==='city') return clean([...(refs.workplaces||[]),...(refs.places||[])]);
+    if(key==='complex') return clean([...(refs.deploymentLocations||[]),...(refs.maneuverLocations||[])]);
+    if(key==='unit') return clean(refs.jobUnits||[]);
+    if(key==='station') return clean((data.stations||[]).map(st=>st.name||st.title||st.code));
+    return [];
+  }
+  // ترکیب مقادیر локаل و مرجع مشترک (مشابه fieldOptions در renderPhonebook)
+  function getCombinedOptions(key){
+    const local=Array.isArray(phonebookOptionData[key])?phonebookOptionData[key]:[];
+    const linked=getLinkedOptions(key);
+    return [...new Set([...local,...linked])].sort((a,b)=>a.localeCompare(b,'fa'));
+  }
   const pbTreeType=$('#pbTreeType'),pbTreeParent=$('#pbTreeParent'),pbTreeName=$('#pbTreeName'),pbLocationTreeView=$('#pbLocationTreeView'),pbOrgTreeView=$('#pbOrgTreeView');
   const pbTreeLabels={area:'حوزه',city:'شهر',complex:'مجتمع',transferCenter:'مرکز انتقال نفت',station:'ایستگاه مخابراتی',building:'ساختمان',supervision:'سرپرستی',unit:'واحد',unitHead:'رئیس واحد',position:'سمت سازمانی'};
   const pbTreeParents={area:[],city:['area'],complex:['city'],transferCenter:['city'],station:['city'],building:['complex','transferCenter','station'],supervision:[],unit:['supervision'],unitHead:['unit'],position:['unit']};
@@ -266,10 +289,63 @@
     if(!del)return;const id=del.dataset.pbtDelete;if(pbTreeNodes.some(n=>n.parentId===id)){toast('ابتدا زیرمجموعه‌های این مورد را حذف یا جابه‌جا کن.');return;}
     if(!(await window.ATLAS_MODULES.confirm({title:'حذف از ساختار مرتبط',message:'این مورد از ساختار مرتبط حذف شود؟',confirmLabel:'حذف',danger:true})))return;pbTreeNodes=pbTreeNodes.filter(n=>n.id!==id);pbTreeSave();pbTreeSyncOptions();pbTreeRefresh();
   }));
-  function renderPhonebookOptionList(){const key=phonebookCategory.value,values=Array.isArray(phonebookOptionData[key])?phonebookOptionData[key]:[];phonebookList.innerHTML=values.length?values.map((value,i)=>'<div class="atlas-pb-option-row"><span>'+escTree(value)+'</span><div style="display:flex;gap:6px"><button class="secondary-btn" type="button" data-pbo-edit="'+i+'">اصلاح</button><button class="secondary-btn" type="button" data-pbo-delete="'+i+'">حذف</button></div></div>').join(''):'<div class="atlas-pb-empty">هنوز مقداری ثبت نشده است.</div>';}
+  function renderPhonebookOptionList(){
+    const key=phonebookCategory.value;
+    const values=getCombinedOptions(key);
+    const localValues=Array.isArray(phonebookOptionData[key])?phonebookOptionData[key]:[];
+    phonebookList.innerHTML=values.length?values.map((value,i)=>{
+      const isLocal=localValues.includes(value);
+      const sourceBadge=isLocal?'':'<span class="atlas-pb-chip atlas-pb-chip-source" style="font-size:10px;padding:2px 6px;margin-right:8px">مشترک</span>';
+      const editBtn=isLocal?'<button class="secondary-btn" type="button" data-pbo-edit="'+i+'">اصلاح</button>':'';
+      const delBtn=isLocal?'<button class="secondary-btn" type="button" data-pbo-delete="'+i+'">حذف</button>':'';
+      return '<div class="atlas-pb-option-row"><span>'+sourceBadge+escTree(value)+'</span><div style="display:flex;gap:6px">'+editBtn+delBtn+'</div></div>';
+    }).join(''):'<div class="atlas-pb-empty">هنوز مقداری ثبت نشده است.</div>';
+  }
   phonebookCategory.addEventListener('change',()=>{phonebookValue.value='';renderPhonebookOptionList();});
-  $('#phonebookOptionAdd').addEventListener('click',()=>{const key=phonebookCategory.value,value=phonebookValue.value.trim();if(!value){phonebookValue.focus();return;}if(!Array.isArray(phonebookOptionData[key]))phonebookOptionData[key]=[];if(!phonebookOptionData[key].includes(value))phonebookOptionData[key].push(value);phonebookOptionData[key]=[...new Set(phonebookOptionData[key])].sort((a,b)=>a.localeCompare(b,'fa'));phonebookValue.value='';savePhonebookOptionData();});
-  phonebookList.addEventListener('click',async event=>{const edit=event.target.closest('[data-pbo-edit]'),del=event.target.closest('[data-pbo-delete]'),key=phonebookCategory.value,values=phonebookOptionData[key]||[];if(edit){const i=Number(edit.dataset.pboEdit);if(values[i]===undefined)return;const next=await window.ATLAS_MODULES.prompt({title:'ویرایش مقدار',label:'مقدار جدید',value:values[i],confirmLabel:'ذخیره'});if(next===null)return;values[i]=next;phonebookOptionData[key]=[...new Set(values)].sort((a,b)=>a.localeCompare(b,'fa'));savePhonebookOptionData();}else if(del){const i=Number(del.dataset.pboDelete);if(values[i]===undefined)return;if(!(await window.ATLAS_MODULES.confirm({title:'حذف مقدار',message:'این مقدار حذف شود؟',confirmLabel:'حذف',danger:true})))return;values.splice(i,1);savePhonebookOptionData();}});
+  $('#phonebookOptionAdd').addEventListener('click',()=>{
+    const key=phonebookCategory.value,value=phonebookValue.value.trim();
+    if(!value){phonebookValue.focus();return;}
+    if(!Array.isArray(phonebookOptionData[key]))phonebookOptionData[key]=[];
+    if(!phonebookOptionData[key].includes(value))phonebookOptionData[key].push(value);
+    phonebookOptionData[key]=[...new Set(phonebookOptionData[key])].sort((a,b)=>a.localeCompare(b,'fa'));
+    phonebookValue.value='';savePhonebookOptionData();
+    // همگام‌سازی با مرجع مشترک برای فیلدهای اشتراکی
+    const refKey=phonebookRefMap[key];
+    if(refKey&&window.ATLAS_MODULES&&typeof window.ATLAS_MODULES.addReferenceValue==='function'){
+      window.ATLAS_MODULES.addReferenceValue(refKey,value);
+    }
+  });
+  phonebookList.addEventListener('click',async event=>{
+    const edit=event.target.closest('[data-pbo-edit]'),del=event.target.closest('[data-pbo-delete]'),key=phonebookCategory.value;
+    const localValues=Array.isArray(phonebookOptionData[key])?phonebookOptionData[key]:[];
+    if(edit){
+      const i=Number(edit.dataset.pboEdit);
+      if(localValues[i]===undefined)return;
+      const next=await window.ATLAS_MODULES.prompt({title:'ویرایش مقدار',label:'مقدار جدید',value:localValues[i],confirmLabel:'ذخیره'});
+      if(next===null)return;
+      const oldValue=localValues[i];
+      localValues[i]=next;
+      phonebookOptionData[key]=[...new Set(localValues)].sort((a,b)=>a.localeCompare(b,'fa'));
+      savePhonebookOptionData();
+      // اگر در مرجع مشترک هم هست، آنجا هم آپدیت کن
+      const refKey=phonebookRefMap[key];
+      if(refKey&&window.ATLAS_MODULES&&typeof window.ATLAS_MODULES.addReferenceValue==='function'){
+        const api=window.ATLAS_MODULES;
+        const data=api.getData?api.getData():null;
+        if(data&&data.references&&Array.isArray(data.references[refKey])){
+          const idx=data.references[refKey].indexOf(oldValue);
+          if(idx>=0){data.references[refKey][idx]=next;data.references[refKey].sort((a,b)=>a.localeCompare(b,'fa'));await api.saveState?api.saveState():Promise.resolve();}
+        }
+      }
+    }else if(del){
+      const i=Number(del.dataset.pboDelete);
+      if(localValues[i]===undefined)return;
+      if(!(await window.ATLAS_MODULES.confirm({title:'حذف مقدار',message:'این مقدار از فهرست دفترچه تلفن حذف شود؟ (مقادیر مشترک در سایر بخش‌ها باقی می‌مانند)',confirmLabel:'حذف',danger:true})))return;
+      const removed=localValues.splice(i,1)[0];
+      phonebookOptionData[key]=localValues;
+      savePhonebookOptionData();
+    }
+  });
   pbTreeRefresh();renderPhonebookOptionList();
   settingsButton.addEventListener('click',e=>{e.stopPropagation();const opening=!settingsPanel.classList.contains('open');settingsPanel.classList.toggle('open',opening);settingsPanel.setAttribute('aria-hidden',String(!opening));settingsButton.setAttribute('aria-expanded',String(opening));closeDrawer()});
   document.addEventListener('click',e=>{if(!e.target.closest('#settingsPanel')&&!e.target.closest('#settingsButton')){settingsPanel.classList.remove('open');settingsPanel.setAttribute('aria-hidden','true');settingsButton.setAttribute('aria-expanded','false')}});

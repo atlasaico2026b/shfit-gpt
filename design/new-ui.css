@@ -307,7 +307,7 @@ input[type="checkbox"]:not(.nu-keep-native):disabled {
 
 .settings-tab.is-active,
 .module-subtab.active {
-  color: var(--c-white) !important;
+  color: var(--text) !important;
   background: linear-gradient(135deg, rgba(var(--accent-rgb), .28), rgba(var(--c-cyan-rgb), .10)) !important;
   border-color: rgba(var(--accent-rgb), .45) !important;
   box-shadow: inset 0 1px 0 rgba(var(--c-white-rgb), .25),
@@ -412,7 +412,7 @@ input[type="checkbox"]:not(.nu-keep-native):disabled {
 }
 
 .pb-structure-accordion[open] > summary {
-  color: var(--c-white);
+  color: var(--text);
 }
 
 .pb-structure-accordion[open] > summary::after {

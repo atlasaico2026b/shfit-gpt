@@ -82,10 +82,21 @@ body.atlas-pb-modal-open{overflow:hidden}
 .atlas-pb-card-actions .secondary-btn{padding:5px 10px;font-size:11px}
 .atlas-pb-delete{color:var(--c-red)!important;border-color:rgba(var(--c-red-rgb),.45)!important}
 /* منوهای کشویی: پس‌زمینهٔ روشن با متن سفید نداشته باشند */
-.atlas-pb-toolbar select,.atlas-pb-form select,.atlas-pb-phone-row select,.atlas-pb-settings-editor select{background-color:#1b1d33!important;color:#f8f9ff!important;color-scheme:dark}
-.atlas-pb-toolbar select option,.atlas-pb-form select option,.atlas-pb-phone-row select option,.atlas-pb-settings-editor select option{background-color:#1b1d33!important;color:#f8f9ff!important}
-.atlas-pb-toolbar select option:checked,.atlas-pb-form select option:checked,.atlas-pb-phone-row select option:checked,.atlas-pb-settings-editor select option:checked{background-color:#2b2d4a!important;color:#ffffff!important}
-.atlas-pb-toolbar input,.atlas-pb-form input,.atlas-pb-phone-row input{color-scheme:dark}
+.atlas-pb-toolbar select,.atlas-pb-form select,.atlas-pb-phone-row select,.atlas-pb-settings-editor select,
+#settingsPanel #pbTreeType,#settingsPanel #pbTreeParent,#settingsPanel #phonebookOptionCategory,
+#settingsPanel #newMenuTarget,
+#settingsPanel .phonebook-settings-subsection select{background-color:#1b1d33!important;color:#f8f9ff!important;color-scheme:dark}
+.atlas-pb-toolbar select option,.atlas-pb-form select option,.atlas-pb-phone-row select option,.atlas-pb-settings-editor select option,
+#settingsPanel #pbTreeType option,#settingsPanel #pbTreeParent option,#settingsPanel #phonebookOptionCategory option,
+#settingsPanel #newMenuTarget option,
+#settingsPanel .phonebook-settings-subsection select option{background-color:#1b1d33!important;color:#f8f9ff!important}
+.atlas-pb-toolbar select option:checked,.atlas-pb-form select option:checked,.atlas-pb-phone-row select option:checked,.atlas-pb-settings-editor select option:checked,
+#settingsPanel #pbTreeType option:checked,#settingsPanel #pbTreeParent option:checked,#settingsPanel #phonebookOptionCategory option:checked,
+#settingsPanel #newMenuTarget option:checked,
+#settingsPanel .phonebook-settings-subsection select option:checked{background-color:#2b2d4a!important;color:#ffffff!important}
+.atlas-pb-toolbar input,.atlas-pb-form input,.atlas-pb-phone-row input,
+#settingsPanel .phonebook-settings-subsection input,
+#settingsPanel #newMenuTitle{color-scheme:dark}
 .atlas-pb-phone-row select:disabled{opacity:.7;cursor:not-allowed}
 .atlas-pb-toolbar input::placeholder,.atlas-pb-form input::placeholder,.atlas-pb-form textarea::placeholder,.atlas-pb-phone-row input::placeholder{color:rgba(var(--c-white-rgb),.55);opacity:1}
 html[data-atlas-theme="atlas-flat"] .atlas-pb-toolbar select,html[data-atlas-theme="atlas-flat"] .atlas-pb-form select,html[data-atlas-theme="atlas-flat"] .atlas-pb-phone-row select,html[data-atlas-theme="atlas-flat"] .atlas-pb-form input,html[data-atlas-theme="atlas-flat"] .atlas-pb-toolbar input{color-scheme:dark}
@@ -118,9 +129,23 @@ html[data-atlas-theme="atlas-flat"] .atlas-pb-toolbar select,html[data-atlas-the
 #settingsPanel .pb-structure-accordion[open]>summary:after{content:'−'}
 #settingsPanel .pb-structure-accordion>summary span{font-size:11px;font-weight:400;color:var(--muted);padding-left:20px}
 #settingsPanel .pb-structure-content{padding:0 10px 10px;min-width:0}
-#settingsPanel .pb-structure-content .atlas-pb-option-row{gap:8px;flex-wrap:wrap;align-items:center}
-#settingsPanel .pb-structure-content .atlas-pb-option-row>span{min-width:0;overflow-wrap:anywhere}
+#settingsPanel .pb-structure-content .atlas-pb-option-row{gap:8px;flex-wrap:wrap;align-items:center;color:var(--text)}
+#settingsPanel .pb-structure-content .atlas-pb-option-row>span{min-width:0;overflow-wrap:anywhere;color:inherit}
 #settingsPanel .pb-structure-content .atlas-pb-option-row button{padding:6px 8px;font-size:11px}
+
+/* متن راهنما برای ساختارها */
+.pb-tree-help{font-size:11px;color:var(--muted);line-height:1.7;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(var(--c-blue-rgb),.08);border:1px solid rgba(var(--c-blue-rgb),.15)}
+
+/* آکاردئون افزودن مورد - برجسته‌تر */
+#settingsPanel .pb-add-accordion{border-color:rgba(var(--accent-rgb),.35);background:rgba(var(--accent-rgb),.07);box-shadow:0 2px 8px rgba(var(--accent-rgb),.1)}
+#settingsPanel .pb-add-accordion>summary{font-weight:800;color:var(--accent)}
+#settingsPanel .pb-add-accordion>summary:after{color:var(--accent)}
+#settingsPanel .pb-add-accordion[open]{border-color:rgba(var(--accent-rgb),.5);box-shadow:0 4px 16px rgba(var(--accent-rgb),.15)}
+
+/* اطمینان از رنگ متن در ردیف‌های گزینه‌های دفترچه در پنل تنظیمات */
+#settingsPanel .atlas-pb-settings-list .atlas-pb-option-row{color:var(--text)}
+#settingsPanel .atlas-pb-settings-list .atlas-pb-option-row span{color:inherit}
+#settingsPanel .atlas-pb-settings-editor input,#settingsPanel .atlas-pb-settings-editor select{color:var(--text)}
 
 /* پیش‌شماره، شمارهٔ دفتر و نام منشی */
 .atlas-pb-phone-inputs{display:flex;gap:8px;align-items:center;flex:1;min-width:0;flex-wrap:wrap}

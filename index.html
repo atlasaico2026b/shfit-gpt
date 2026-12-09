@@ -300,17 +300,17 @@
   <div class="settings-tab-pane" id="settings-pane-phonebook" role="tabpanel" aria-labelledby="settings-tab-phonebook" hidden>
 <div class="settings-section" id="phonebookSettingsGroup"><h4>تنظیمات دفترچه تلفن</h4><p>تنظیم ساختار مکانی و مدیریت فهرست‌های قابل انتخاب در دفترچه تلفن.</p><div class="phonebook-settings-subsection" id="phonebookTreeSettings">
   <h4>مدیریت ساختارها</h4>
-  <p>هر مورد را به والد درست وصل کنید.</p>
-  <details class="pb-structure-accordion">
-    <summary>📍 ساختار مکان‌ها <span>حوزه ← شهر ← مجتمع/مرکز انتقال نفت/ایستگاه ← ساختمان</span></summary>
+  <p class="pb-tree-help">این دو ساختار برای دسته‌بندی و فیلتر کردن مخاطبان در دفترچه تلفن استفاده می‌شوند. هر مخاطب می‌تواند در یک شاخه مکانی (حوزه/شهر/مجتمع/ساختمان) و یک شاخه سازمانی (سرپرستی/واحد/سمت) قرار گیرد.</p>
+  <details class="pb-structure-accordion" open>
+    <summary>📍 ساختار مکان‌ها <span>حوزه → شهر → مجتمع/مرکز انتقال نفت/ایستگاه → ساختمان</span></summary>
     <div class="pb-structure-content"><div id="pbLocationTreeView" class="atlas-pb-settings-list"></div></div>
   </details>
-  <details class="pb-structure-accordion">
-    <summary>🏢 ساختار سازمانی <span>سرپرستی ← واحد ← رئیس واحد و سمت‌ها</span></summary>
+  <details class="pb-structure-accordion" open>
+    <summary>🏢 ساختار سازمانی <span>سرپرستی → واحد → رئیس واحد و سمت‌ها</span></summary>
     <div class="pb-structure-content"><div id="pbOrgTreeView" class="atlas-pb-settings-list"></div></div>
   </details>
-  <details class="pb-structure-accordion">
-    <summary>+ افزودن یا اصلاح مورد</summary>
+  <details class="pb-structure-accordion pb-add-accordion">
+    <summary>➕ افزودن یا اصلاح مورد در ساختارها</summary>
     <div class="pb-structure-content">
       <label for="pbTreeType">نوع مورد</label>
       <select id="pbTreeType" class="atlas-input">
@@ -325,11 +325,11 @@
       <select id="pbTreeParent" class="atlas-input"><option value="">بدون والد (ریشه)</option></select>
       <label for="pbTreeName" style="display:block;margin-top:8px">نام مورد</label>
       <input id="pbTreeName" type="text" placeholder="نام جدید یا نام اصلاح‌شده" class="atlas-input" style="margin-top:6px" autocomplete="new-password" spellcheck="false" data-form-type="other">
-      <div style="display:flex;gap:8px;margin-top:8px"><button class="secondary-btn" id="pbTreeAdd" type="button" style="flex:1;min-width:0">+ افزودن</button><button class="secondary-btn" id="pbTreeCancelEdit" type="button" style="display:none;flex:1;min-width:0">لغو اصلاح</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="primary-btn" id="pbTreeAdd" type="button" style="flex:1;min-width:0">+ افزودن</button><button class="secondary-btn" id="pbTreeCancelEdit" type="button" style="display:none;flex:1;min-width:0">لغو اصلاح</button></div>
     </div>
   </details>
 </div>
-<div class="phonebook-settings-subsection atlas-divider" id="phonebookSettings"><h4>فهرست‌های قابل انتخاب</h4><p>مقادیر منوهای کشویی دفترچه تلفن را اضافه، ویرایش یا حذف کن.</p><label for="phonebookOptionCategory">فیلد موردنظر</label><select id="phonebookOptionCategory" class="atlas-input" style="margin-top:8px"><option value="phoneLabel">عنوان شماره تماس</option></select><div class="atlas-pb-settings-editor"><input id="phonebookOptionValue" type="text" placeholder="مقدار جدید یا مقدار اصلاح‌شده" autocomplete="new-password" spellcheck="false" data-form-type="other"><button class="secondary-btn" id="phonebookOptionAdd" type="button">+ افزودن</button></div><div id="phonebookOptionList" class="atlas-pb-settings-list"></div></div></div>
+<div class="phonebook-settings-subsection atlas-divider" id="phonebookSettings"><h4>فهرست‌های قابل انتخاب</h4><p>مقادیر منوهای کشویی دفترچه تلفن را اضافه، ویرایش یا حذف کن. این لیست شامل مقادیرِ ثبت‌شده در دفترچه و مقادیرِ مشترک از سایر بخش‌ها (کارکنان، ایستگاه‌ها، مأموریت‌ها و…) است.</p><label for="phonebookOptionCategory">فیلد موردنظر</label><select id="phonebookOptionCategory" class="atlas-input" style="margin-top:8px"><option value="phoneLabel">عنوان شماره تماس</option><option value="area">حوزه</option><option value="city">شهر</option><option value="complex">مجتمع / محل استقرار</option><option value="transferCenter">مرکز انتقال نفت</option><option value="station">ایستگاه مخابراتی</option><option value="building">ساختمان</option><option value="unit">واحد شغلی</option><option value="position">سمت سازمانی</option><option value="supervision">سرپرستی</option></select><div class="atlas-pb-settings-editor"><input id="phonebookOptionValue" type="text" placeholder="مقدار جدید یا مقدار اصلاح‌شده" autocomplete="new-password" spellcheck="false" data-form-type="other"><button class="secondary-btn" id="phonebookOptionAdd" type="button">+ افزودن</button></div><div id="phonebookOptionList" class="atlas-pb-settings-list"></div></div></div>
   </div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
