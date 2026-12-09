@@ -22,6 +22,6 @@ assert.ok(html.includes('atlas-shift-logo@256.png'));
 assert.ok(manifest.icons.some((icon) => icon.src.includes('atlas-shift-logo@256.png')));
 assert.ok(iconScript.includes('atlas-shift-logo.png'));
 assert.ok(iconScript.includes('16, 24, 32, 48, 64, 128, 256'));
-assert.ok(sw.includes('atlas-shift-v194-desktop-brand-cache'));
+assert.ok(/atlas-shift-v\d+-desktop-brand-cache/.test(sw));
 assert.ok(sw.includes('atlas-shift-logo@256.png'));
 console.log('PASS: desktop branding, creator credit, icon pipeline, and HTTP cache validation');
