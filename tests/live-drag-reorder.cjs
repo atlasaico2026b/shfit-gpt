@@ -27,8 +27,10 @@ check('آیتم حین درگ با ترنسفورم داخل ردیف حرکت �
 check('کلاس is-dragging اضافه می‌شود', /classList\.add\('is-dragging'\)/.test(engine));
 
 // ۲ · محور حرکت خودکار تشخیص داده می‌شود (ردیف افقی / فهرست عمودی)
-check('محور به‌صورت خودکار تشخیص داده می‌شود', /axis = \(maxX - minX\) >= \(maxY - minY\) \? 'x' : 'y'/.test(engine));
-check('جهت RTL هم در نظر گرفته می‌شود', /dir = axis === 'x' \? \(last\.x < first\.x \? -1 : 1\)/.test(engine));
+  // استفاده از مقایسه مطلق مرکزها، نه مقایسه مستقیم مختصات لبه‌ها
+  check('محور به‌صورت خودکار تشخین داده می‌شود', /axis = Math\.abs\(last\.x - first\.x\) > Math\.abs\(last\.y - first\.y\)\s*\? 'x' : 'y'/.test(engine));
+  // جهت RTL از مرکزها محاسبه می‌شود تا مرکز اول اولین، مرکز آخر آخرین باشد
+  check('جهت RTL هم در نظر گرفته می‌شود', /dir = axis === 'x'\s*\?\s*\(lastCenter\.x < firstCenter\.x\s*\? -1 : 1\)/.test(engine));
 
 // ۳ · آیتم‌های همسایه با انیمیشن FLIP جا باز می‌کنند
 check('موقعیت قبلی برای FLIP گرفته می‌شود', /prototype\.snapshot/.test(engine));
