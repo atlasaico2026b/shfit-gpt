@@ -23,7 +23,7 @@ check('Structure synchronization keeps values added with +',
   app.includes('[...existing,...structural]'));
 check('Option saving preserves existing keys not part of the current form',
   app.includes('JSON.stringify({...current,...options})'));
-check('Service worker cache version is updated', /atlas-shift-v196/.test(sw));
+check('Service worker cache version is updated', /atlas-shift-v197/.test(sw));
 
 const failed = checks.filter((item) => !item.ok);
 checks.forEach((item) => console.log((item.ok ? 'PASS ' : 'FAIL ') + item.name));

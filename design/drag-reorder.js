@@ -380,6 +380,94 @@
     window.setTimeout(function () { container.removeEventListener('click', handler, true); }, 350);
   };
 
+  // ── دستور کلی: اتصال خودکار فهرست‌های ردیفی ─────────────────────────────
+  // هر فهرست عنوان/ردیفی که کانتینرش برچسب data-drag-list داشته باشد، خودکار
+  // به همین موتور می‌نشیند؛ هیچ جای دیگر کد attach لازم نیست. پیکربندی از
+  // ویژگی‌های کانتینر می‌آید:
+  //   data-drag-item       انتخابگر ردیف (پیش‌فرض: همهٔ فرزندان مستقیم)
+  //   data-drag-handle     انتخابگر دستگیره (پیش‌فرض [data-drag-handle])
+  //   data-drag-touch      'handle' | 'longpress' | 'any' (پیش‌فرض 'longpress')
+  //   data-drag-inject     با 'false' دستگیرهٔ ⠿ افزوده نمی‌شود
+  //   data-drag-persist    کلید localStorage؛ ترتیب data-key ردیف‌ها همان‌جا
+  //                        ذخیره می‌شود و رویداد atlas-drag-reordered روی
+  //                        document می‌آید تا صاحب هر فهرست ترتیب را در رندر
+  //                        بعدی اعمال کند.
+  // ردیف‌های دادهٔ مرتب‌شونده (جدول‌هایی که سرستون sort دارند) این برچسب را
+  // نمی‌گیرند؛ درگ فقط برای فهرست‌های ساختاری عنوان/تب/کارت است.
+  var watchedRoots = new WeakSet();
+
+  function autoKeys(list) {
+    var selector = list.getAttribute('data-drag-item') || '*';
+    var items = Array.prototype.filter.call(list.children, function (el) {
+      return el.nodeType === 1 && el.matches && el.matches(selector);
+    });
+    return items.map(function (el, index) {
+      var key = el.getAttribute('data-key');
+      return key != null && key !== '' ? key : String(index);
+    });
+  }
+
+  function autoOnReorder(list) {
+    var keys = autoKeys(list);
+    var persist = list.getAttribute('data-drag-persist');
+    if (persist) {
+      try { window.localStorage.setItem(persist, JSON.stringify(keys)); } catch (_) {}
+    }
+    if (document.dispatchEvent) {
+      document.dispatchEvent(new CustomEvent('atlas-drag-reordered', {
+        detail: { list: list, keys: keys }
+      }));
+    }
+  }
+
+  function autoAttach(list) {
+    if (!list || list.nodeType !== 1 || !list.hasAttribute || !list.hasAttribute('data-drag-list')) return;
+    if (list.getAttribute('data-drag-auto') === 'off') return;
+    window.AtlasDragReorder.attach(list, {
+      itemSelector: list.getAttribute('data-drag-item') || '*',
+      handleSelector: list.getAttribute('data-drag-handle') || '[data-drag-handle]',
+      touchMode: list.getAttribute('data-drag-touch') || 'longpress',
+      injectHandle: list.getAttribute('data-drag-inject') !== 'false',
+      lockedSelector: '[data-drag-locked], .module-empty',
+      onReorder: function (l) { autoOnReorder(l); }
+    });
+  }
+
+  function bindList(list) {
+    if (!list || list.nodeType !== 1 || !list.hasAttribute || !list.hasAttribute('data-drag-list')) return;
+    if (list.getAttribute('data-drag-auto-bound') === '1') return;
+    autoAttach(list);
+    list.setAttribute('data-drag-auto-bound', '1');
+  }
+
+  function scanAutoLists(scope) {
+    if (!scope) return;
+    bindList(scope);
+    var lists = scope.querySelectorAll ? scope.querySelectorAll('[data-drag-list]') : [];
+    Array.prototype.forEach.call(lists, bindList);
+  }
+
+  var watch = function (root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    if (watchedRoots.has(scope)) return;
+    watchedRoots.add(scope);
+    scanAutoLists(scope);
+    if (typeof MutationObserver === 'undefined') return;
+    var observer = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (!node || node.nodeType !== 1) continue;
+          scanAutoLists(node);
+        }
+      }
+    });
+    observer.observe(scope, { childList: true, subtree: true });
+    return observer;
+  };
+
+  /* atlas-drag-engine-v2 */
   window.AtlasDragReorder = {
     attach: function (container, options) {
       if (!container) return null;
@@ -392,6 +480,15 @@
       var instance = new Sortable(container, options);
       instances.set(container, instance);
       return instance;
-    }
+    },
+    isBound: function (container) { return !!(container && instances.has(container)); },
+    /* دستور کلی: با اجرای اسکریپت، کل سند زیر نظر می‌رود و هر فهرست تازه‌ای
+       که data-drag-list داشته باشد خودکار به موتور می‌نشیند. */
+    watch: watch
   };
+
+  if (document.body) watch(document.body);
+  else if (document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', function () { watch(document.body); });
+  }
 })();

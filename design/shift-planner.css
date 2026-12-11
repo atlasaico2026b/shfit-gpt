@@ -175,9 +175,17 @@
 .sp-card-head {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* دستگیرهٔ درگ (⠿) در سربرگ کارت: با margin:auto به لبهٔ چپ (پایان inline در RTL)
+   می‌چسبد و دکمه‌های ویرایش/حذف همان‌جا که بودند باقی می‌مانند. */
+.sp-card-head [data-drag-handle-slot] {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
 }
 
 .sp-card-head h4 {

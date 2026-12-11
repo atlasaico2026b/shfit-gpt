@@ -212,6 +212,16 @@
     renderManager();
   }
 
+  function resetToDefault() {
+    config.hidden = [];
+    config.labels = {};
+    config.custom = [];
+    config.order = DEFAULTS.map(item => item.id);
+    save();
+    render();
+    status('منوها به حالت پیش‌فرض بازگردانده شد.');
+  }
+
   function bind() {
     const add = document.getElementById('addMainMenu');
     if (add && add.dataset.bound !== '1') {
@@ -229,6 +239,15 @@
         titleField.value = '';
         render();
         status('منو اضافه شد. برای استفاده، آن را از نوار منو باز کنید.');
+      });
+    }
+
+    const reset = document.getElementById('resetMainMenu');
+    if (reset && reset.dataset.bound !== '1') {
+      reset.dataset.bound = '1';
+      reset.addEventListener('click', () => {
+        const ok = confirm('آیا مطمئن هستید که می‌خواهید منوها را به حالت پیش‌فرض برگردانید؟');
+        if (ok) resetToDefault();
       });
     }
 

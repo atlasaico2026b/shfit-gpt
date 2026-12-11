@@ -190,6 +190,12 @@
     });
   }
   function readPhonebookOptionData(){
+    // استفاده از ماژول مشترک اگر موجود باشد
+    const pbModule=window.AtlasPhonebookOptions;
+    if(pbModule&&typeof pbModule.load==='function'){
+      return pbModule.load();
+    }
+    // Fallback: خواندن مستقیم از localStorage
     try{
       const saved=JSON.parse(localStorage.getItem('atlasShiftPhonebookOptionsV1')||'{}');
       return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
@@ -227,6 +233,12 @@
   pbTreeNodes=pbTreeNodes.filter(n=>n&&n.id&&pbTreeLabels[n.type]).map(n=>({...n,parentId:n.parentId||''}));
   function pbTreeSave(){try{localStorage.setItem('atlasShiftPhonebookTreeV1',JSON.stringify(pbTreeNodes));}catch(_){toast('ذخیره ساختار درختی انجام نشد.');}}
   function savePhonebookOptionData(){
+    // استفاده از ماژول مشترک اگر موجود باشد
+    const pbModule=window.AtlasPhonebookOptions;
+    if(pbModule&&typeof pbModule.save==='function'){
+      return pbModule.save(phonebookOptionData);
+    }
+    // Fallback: ذخیره مستقیم در localStorage
     try{
       localStorage.setItem('atlasShiftPhonebookOptionsV1',JSON.stringify(phonebookOptionData));
       document.dispatchEvent(new CustomEvent('atlas-phonebook-options-updated'));
@@ -535,6 +547,12 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     phoneLabel:['تلفن دفتر','تلفن همراه','تلفن منشی','فکس','سایر']
   };
   function phonebookOptionsLoad(){
+    // استفاده از ماژول مشترک اگر موجود باشد، در غیر این صورت fallback به localStorage مستقیم
+    const pbModule=window.AtlasPhonebookOptions;
+    if(pbModule&&typeof pbModule.load==='function'){
+      return pbModule.load();
+    }
+    // Fallback: خواندن مستقیم از localStorage
     try{
       const saved=JSON.parse(localStorage.getItem(PHONEBOOK_OPTIONS_KEY)||'{}');
       const result={};
@@ -546,6 +564,12 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     }catch(_){return JSON.parse(JSON.stringify(PHONEBOOK_DEFAULT_OPTIONS));}
   }
   function phonebookOptionsSave(options){
+    // استفاده از ماژول مشترک اگر موجود باشد، در غیر این صورت fallback به localStorage مستقیم
+    const pbModule=window.AtlasPhonebookOptions;
+    if(pbModule&&typeof pbModule.save==='function'){
+      return pbModule.save(options);
+    }
+    // Fallback: ذخیره مستقیم در localStorage
     try{
       const stored=JSON.parse(localStorage.getItem(PHONEBOOK_OPTIONS_KEY)||'{}');
       const current=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
