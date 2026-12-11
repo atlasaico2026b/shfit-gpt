@@ -461,6 +461,30 @@
     return 'روزکار ثابت — قوانین هفتگی';
   }
 
+  // کلید localStorageِ یک فهرست را می‌خواند؛ خروجی: آرایهٔ رشته (یا [])
+  function savedKeyOrder(key) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(raw) ? raw.map(String) : [];
+    } catch (_) { return []; }
+  }
+
+  // ردهای ساختاری (کارت‌های شیفت/روزکار) را بر اساس ترتیبِ ذخیره‌شدهٔ کاربر
+  // مرتب می‌کند؛ آیتم‌های تازه (غیرموجود در ترتیب) ته فهرست می‌نشینند.
+  function sortBySavedKeyOrder(list, key) {
+    const order = savedKeyOrder(key);
+    if (!order.length) return list;
+    const index = {};
+    order.forEach(function (id, i) { index[id] = i; });
+    return list.slice().sort(function (a, b) {
+      const ia = index[String(a.id)];
+      const ib = index[String(b.id)];
+      const A = ia === undefined ? order.length : ia;
+      const B = ib === undefined ? order.length : ib;
+      return A - B;
+    });
+  }
+
   // الگوی روزبه‌روز قالب به شکل قرص: روز اول، روز دوم … تا آخر قالب.
   function patternChips(template) {
     const pattern = templatePattern(template);
@@ -476,21 +500,23 @@
   }
 
   function renderMethods(state) {
-    const templates = state.shiftTemplates || [];
-    const methods = state.shiftMethods || [];
+    // ترتیب کارت‌ها را کاربر با درگ تعیین می‌کند (موتور درگ عمومی + data-drag-persist)؛
+    // رندر بعدی را هم با همان ترتیب می‌آورد.
+    const templates = sortBySavedKeyOrder(state.shiftTemplates || [], 'shiftTemplatesOrder');
+    const methods = sortBySavedKeyOrder(state.shiftMethods || [], 'shiftMethodsOrder');
     if (activeTemplateId && !findTemplate(state, activeTemplateId)) activeTemplateId = '';
 
     const templateCards = templates.length ? templates.map(function (item) {
       const active = String(item.id) === String(activeTemplateId);
       return '<article class="sp-card sp-pick-card' + (active ? ' is-active' : '') +
-        '" data-sp-pick-template="' + esc(item.id) + '">' +
+        '" data-sp-pick-template="' + esc(item.id) + '" data-key="' + esc(item.id) + '">' +
         '<header class="sp-card-head"><div><h4>' + esc(item.name || 'قالب شیفت') + '</h4>' +
         '<span class="sp-card-kind">' + fa(templateShifts(item).length) + ' شیفت · الگوی ' +
         fa(cycleLength(item)) + ' روزه</span></div>' +
         '<div class="sp-card-actions">' +
         '<button type="button" class="secondary-btn" data-sp-edit="template" data-sp-id="' + esc(item.id) + '">ویرایش</button>' +
         '<button type="button" class="module-delete-btn" data-sp-del="template" data-sp-id="' + esc(item.id) + '">حذف</button>' +
-        '</div></header>' +
+        '</div><span data-drag-handle-slot></span></header>' +
         '<div class="sp-day-chips">' + patternChips(item) + '</div>' +
         '</article>';
     }).join('') : '<div class="module-empty">هنوز قالب شیفتی ساخته نشده است. با «+ ساخت قالب شیفت» شروع کن.</div>';
@@ -499,13 +525,13 @@
       const assigned = (state.shiftAssignments || []).filter(function (a) {
         return String(a.methodId) === String(method.id) && a.active !== false;
       }).length;
-      return '<article class="sp-card' + (method.active === false ? ' is-off' : '') + '">' +
+      return '<article class="sp-card' + (method.active === false ? ' is-off' : '') + '" data-key="' + esc(method.id) + '">' +
         '<header class="sp-card-head"><div><h4>' + esc(method.name || 'قالب روزکاری') + '</h4>' +
         '<span class="sp-card-kind">' + esc(methodKindLabel(method, state)) + '</span></div>' +
         '<div class="sp-card-actions">' +
         '<button type="button" class="secondary-btn" data-sp-edit="method" data-sp-id="' + esc(method.id) + '">ویرایش</button>' +
         '<button type="button" class="module-delete-btn" data-sp-del="method" data-sp-id="' + esc(method.id) + '">حذف</button>' +
-        '</div></header>' +
+        '</div><span data-drag-handle-slot></span></header>' +
         '<dl class="sp-facts">' +
         '<div><dt>ساعت کاری</dt><dd>' + esc(methodSummary(method, state)) + '</dd></div>' +
         '<div><dt>کارکنان تخصیص‌یافته</dt><dd>' + fa(assigned) + ' نفر</dd></div>' +
@@ -521,10 +547,10 @@
       '<div class="sp-split">' +
       '<div class="sp-split-col"><div class="sp-split-head"><h4>قالب‌های شیفت</h4>' +
       '<span class="sp-split-count">' + fa(templates.length) + '</span></div>' +
-      '<div class="sp-split-list">' + templateCards + '</div></div>' +
+      '<div class="sp-split-list" data-drag-list data-drag-item=".sp-card" data-drag-persist="shiftTemplatesOrder">' + templateCards + '</div></div>' +
       '<div class="sp-split-col"><div class="sp-split-head"><h4>قالب‌های روزکاری</h4>' +
       '<span class="sp-split-count">' + fa(methods.length) + '</span></div>' +
-      '<div class="sp-split-list">' + methodCards + '</div></div>' +
+      '<div class="sp-split-list" data-drag-list data-drag-item=".sp-card" data-drag-persist="shiftMethodsOrder">' + methodCards + '</div></div>' +
       '</div></section>';
   }
 

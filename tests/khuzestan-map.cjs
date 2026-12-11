@@ -90,12 +90,11 @@ check('گره‌ها داخل قاب نقشه می‌نشینند', /station-map
 check('عنوان نقشه از استان فعال ساخته می‌شود', /<h3>نقشهٔ ' \+ esc\(provinceName\) \+ '<\/h3>/.test(modules));
 check('کشیدن گره اندازهٔ قاب نقشه را می‌سنجد',
   /pointFromEvent\(event\)[\s\S]{0,80}getBoundingClientRect\(\)/.test(modules));
-// رگرسیون: پیش‌تر عرض بدون‌زوم (rect.width / state.scale) مبنای محاسبه بود و
-// حرکت گره در حالت زوم به‌اندازهٔ ضریب زوم درشت می‌شد. حالا باید بر عرض بصری
-// (rect.width که خودش شامل زوم است) تقسیم شود تا با زوم دقیق‌تر شود.
-check('کشیدن گره با بزرگ‌نمایی دقیق‌تر می‌شود (تقسیم بر عرض بصری)',
-  /pointFromEvent\(event\)[\s\S]{0,1400}\/ rect\.width\) \* 100 \+ 50/.test(modules) &&
-  !/const left = rect\.left \+ rect\.width \/ 2 - width \/ 2/.test(modules));
+// رگرسیون: پیش‌تر مختصات با «مرکز قاب + عرض بصری» تقریبی حساب می‌شد و در حالت
+// پن (جابه‌جایی) خطا داشت. حالا پنجرهٔ دیده‌شده از (vx, vy) در فضای ۰–۱۰۰
+// شروع می‌شود و هر پیکسل صفحه دقیقاً اندازهٔ پنجره تقسیم بر عرض قاب است.
+check('مختصات لمس/ماوس به‌دقت به فضای ۰–۱۰۰ نقشهٔ کامل برمی‌گردد',
+  /function pointFromEvent\(event\)[\s\S]{0,900}state\.vx \+ \(\(event\.clientX - rect\.left\) \/ rect\.width\) \* \(100 \/ state\.scale\)/.test(modules));
 
 // ── همهٔ شهرها و رده‌بندی ──
 check('همهٔ شهرهای فعال رسم می‌شوند', /mapVisibleCities\(\)[\s\S]{0,120}cities\.map\(function \(city\)/.test(modules));
@@ -130,7 +129,19 @@ check('دانلود از تنظیمات نقشه هم انجام می‌شود',
 // ── استایل ──
 check('استایل قاب نقشه با aspect-ratio هست', /\.station-map-frame\s*\{[^}]*aspect-ratio:\s*var\(--station-map-ratio/.test(css));
 check('قاب نقشه بزرگ‌تر از قبل است (سقف ارتفاع)', /width:min\(100%, calc\(min\(84vh, 1040px\)/.test(css));
-check('قاب نقشه با متغیرهای بزرگ‌نمایی جابه‌جا می‌شود', /transform:translate\(var\(--map-x/.test(css));
+// رگرسیون: قاب نقشه نباید با اسکیلِ CSS بزرگ شود؛ اسکیلِ لایهٔ رستریزه‌شده
+// نام شهرها و ایستگاه‌ها را در دسکتاپ (به‌ویژه رندرر نرم‌افزاری) تار می‌کند.
+// زوم با تنگ‌شدن viewBoxِ SVG پایه انجام می‌شود تا در هر ضریب رزولوشن اصلی داشته باشد.
+check('قاب نقشه با اسکیلِ CSS بزرگ نمی‌شود (متن تار نمی‌شود)',
+  !/transform:translate\(var\(--map-x/.test(css) && !/--map-scale/.test(css));
+check('بزرگ‌نمایی با تنگ‌شدن viewBoxِ SVG پایه است (رزولوشن بومی)',
+  /base\.setAttribute\('viewBox'/.test(modules) && /baseBox\.w \/ k/.test(modules));
+check('پنجرهٔ خطوط ایستگاه هم با viewBox زوم می‌شود',
+  /canvas\.setAttribute\('viewBox'/.test(modules) && /state\.vx \+ ' ' \+ state\.vy/.test(modules));
+check('گره‌های HTML در پنجرهٔ دیده‌شده چیده می‌شوند',
+  /node\.style\.left = \(\(x - state\.vx\) \* k\)\.toFixed\(3\)/.test(modules));
+check('جایگاه مرجع گره در فضای ۰–۱۰۰ است (data-map-x)',
+  /data-map-x="'/.test(modules) && /node\.dataset\.mapX/.test(modules));
 check('استایل مرز استان در CSS هست', /\.station-map-province\s*\{/.test(css));
 check('استایل نقطه و نام شهر در CSS هست', /\.station-city-dot\s*\{/.test(css) && /\.station-city-label\s*\{/.test(css));
 check('نام شهرها پله‌پله با بزرگ‌نمایی آشکار می‌شوند', /\.station-map\[data-zoom="1"\] \.station-city\[data-tier="2"\]/.test(css));

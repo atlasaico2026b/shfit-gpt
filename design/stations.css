@@ -27,15 +27,16 @@
   display:flex;align-items:center;justify-content:center;
 }
 /* نسبت نقشه از design/khuzestan-map.js می‌آید تا شکل استان هیچ‌جا کشیده نشود.
-   پهنا با سقف ارتفاع تنظیم می‌شود تا نقشهٔ عمودی روی دسکتاپ کامل و بزرگ دیده شود. */
+   پهنا با سقف ارتفاع تنظیم می‌شود تا نقشهٔ عمودی روی دسکتاپ کامل و بزرگ دیده شود.
+   زوم با اسکیلِ CSS روی همین قاب انجام نمی‌شود (لایهٔ رستریزه‌شده بزرگ‌تر می‌شود
+   و نام شهرها/ایستگاه‌ها در دسکتاپ تار می‌شود)؛ modules.js viewBoxِ SVG پایه را
+   تنگ می‌کند تا همه چیز در هر ضریب، با رزولوشن اصلی رندر شود. جبرانی اندازه
+   (نقطه، ضخامت خط، گره‌های HTML) با متغیر --map-inv که همانجا مقدار می‌گیرد. */
 .station-map-frame{
   position:relative;
   width:min(100%, calc(min(84vh, 1040px) * var(--station-map-ratio, .7924)));
   aspect-ratio:var(--station-map-ratio, 1000 / 1262);
   margin:auto;touch-action:none;
-  transform:translate(var(--map-x,0px),var(--map-y,0px)) scale(var(--map-scale,1));
-  transform-origin:center center;
-  will-change:transform;
 }
 .station-map-base,.station-map-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .station-map-province{
@@ -118,7 +119,7 @@
 
 /* 2 · گرهٔ ایستگاه ───────────────────────────────────────────────────────── */
 .station-node{
-  position:absolute;transform:translate(-50%,-50%) scale(var(--map-inv,1));transform-origin:50% 50%;
+  position:absolute;transform:translate(-50%,-50%);transform-origin:50% 50%;
   display:flex;flex-direction:column;align-items:center;gap:3px;
   padding:6px 8px;max-width:112px;border:0;background:transparent;color:var(--text);
   font:inherit;cursor:grab;touch-action:none;border-radius:10px;
