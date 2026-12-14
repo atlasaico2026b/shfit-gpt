@@ -6,7 +6,9 @@
    ========================================================================== */
 
 /* 1 · نقشه ─────────────────────────────────────────────────────────────── */
-.station-map-panel{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--glass);min-width:0}
+/* نقشهٔ نمای بخش، فضای باقی‌ماندهٔ صفحه را می‌گیرد: ارتفاع پنل به واحدِ نما (viewport)
+   محاسبه می‌شود و .station-map با flex:1، سهمِ واقعیِ خود را در ارتفاع پنل می‌گیرد. */
+.station-map-panel{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--glass);min-width:0;height:auto;min-height:560px}
 .station-map-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start}
 .station-map-head h3{margin:0;font-size:14px;color:var(--text)}
 .station-map-head p{margin:4px 0 0;font-size:11.5px;line-height:1.9;color:var(--muted)}
@@ -14,7 +16,7 @@
 
 .station-map{
   position:relative;width:100%;min-width:0;overflow:hidden;
-  padding:10px;
+  padding:12px;flex:1;min-height:420px;
   border:1px solid var(--line);border-radius:14px;
   background:
     radial-gradient(120% 90% at 50% 0%, rgba(var(--c-white-rgb),.05), transparent 70%),
@@ -23,18 +25,18 @@
 }
 .station-map.is-panning{cursor:grabbing}
 .station-map-viewport{
-  position:relative;width:100%;min-width:0;overflow:hidden;
+  position:relative;width:100%;height:100%;min-height:100%;overflow:hidden;
   display:flex;align-items:center;justify-content:center;
 }
-/* نسبت نقشه از design/khuzestan-map.js می‌آید تا شکل استان هیچ‌جا کشیده نشود.
-   پهنا با سقف ارتفاع تنظیم می‌شود تا نقشهٔ عمودی روی دسکتاپ کامل و بزرگ دیده شود.
-   زوم با اسکیلِ CSS روی همین قاب انجام نمی‌شود (لایهٔ رستریزه‌شده بزرگ‌تر می‌شود
-   و نام شهرها/ایستگاه‌ها در دسکتاپ تار می‌شود)؛ modules.js viewBoxِ SVG پایه را
-   تنگ می‌کند تا همه چیز در هر ضریب، با رزولوشن اصلی رندر شود. جبرانی اندازه
-   (نقطه، ضخامت خط، گره‌های HTML) با متغیر --map-inv که همانجا مقدار می‌گیرد. */
+/* قاب نقشه متناسب با ابعاد صفحه و حفظ نسبت جغرافیایی استان بدون به‌هم‌ریختگی */
 .station-map-frame{
   position:relative;
-  width:min(100%, calc(min(84vh, 1040px) * var(--station-map-ratio, .7924)));
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  max-width:3000px;
+  max-height:3000px;
   aspect-ratio:var(--station-map-ratio, 1000 / 1262);
   margin:auto;touch-action:none;
 }
@@ -140,9 +142,11 @@
 .station-legend-swatch{width:16px;height:3px;border-radius:2px;background:var(--tone);display:inline-block}
 
 /* 4 · ویجت داشبورد ──────────────────────────────────────────────────────── */
+/* ارتفاع کارت توسط محتوا تعیین می‌شود؛ نقشه ارتفاع طبیعی دارد و در کارت می‌گنجد. */
 [data-widget="stations"] .station-map{height:auto;border:0;background:none;padding:26px 0 0}
 [data-widget="stations"] .station-map-frame{width:100%;max-width:min(100%,420px)}
 [data-widget="stations"][data-size="medium"] .station-map-frame{max-width:min(100%,560px)}
+[data-widget="stations"] .station-map-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);padding:16px;text-align:center}
 /* ویجت داشبورد فقط نمایش است؛ گره‌ها کشیدنی نیستند و فقط اطلاعات را باز می‌کنند. */
 [data-widget="stations"] .station-map{cursor:default}
 [data-widget="stations"] .station-node{cursor:pointer}
@@ -150,7 +154,7 @@
 .station-map[data-readonly="true"] .station-node{cursor:pointer}
 .station-map[data-readonly="true"] .station-node.is-dragging{background:transparent;cursor:pointer}
 /* در ویجت هم مثل نقشهٔ اصلی، نام شهرهای اصلی از همان نمای دور دیده می‌شود و
-   با بزرگ‌نمایی نام شهرستان‌ها و شهرهای کوچک‌تر هم آشکار می‌شود. */
+   با بزرگ‌نمایی نام شهرستان‌ها و شهرهای کوچک‌تر هم آشکار می‌شوند. */
 [data-widget="stations"] .station-map[data-zoom="1"] .station-city[data-tier="2"] .station-city-label,
 [data-widget="stations"] .station-map[data-zoom="1"] .station-city[data-tier="3"] .station-city-label,
 [data-widget="stations"] .station-map[data-zoom="1"] .station-city[data-tier="4"] .station-city-label{display:none}
@@ -216,13 +220,12 @@
 /* 5 · موبایل ────────────────────────────────────────────────────────────── */
 @media (max-width:640px){
   .station-map{padding:8px}
-  .station-map-panel{padding:12px}
+  .station-map-panel{padding:12px;height:auto;min-height:560px}
+  /* توضیح بلندِ سر نقشه روی گوشی تا دو خط جا می‌شود تا کادر نقشه فشرده نشود. */
+  .station-map-head p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .station-map-tools{width:100%}
   .station-map-tools .primary-btn,.station-map-tools .secondary-btn{flex:1 1 auto}
   .station-node-text{max-width:78px;font-size:10px}
-  .station-map-frame{width:100%}
-  [data-widget="stations"] .station-map-frame{max-width:min(100%,320px)}
-  [data-widget="stations"][data-size="medium"] .station-map-frame{max-width:min(100%,420px)}
   .map-city-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 }
 @media (min-width:641px){

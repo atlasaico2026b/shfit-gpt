@@ -39,7 +39,7 @@
     const tablist = panel.querySelector('.settings-tabs');
     const tabs = [...panel.querySelectorAll('.settings-tabs [role="tab"]')];
     const panes = [...panel.querySelectorAll('.settings-tab-pane[role="tabpanel"]')];
-    if (tabs.length !== 4 || panes.length !== 4 || !tablist) return false;
+    if (tabs.length === 0 || panes.length === 0 || !tablist) return false;
 
     applySavedOrder(tablist, tabs);
 

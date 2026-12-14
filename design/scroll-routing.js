@@ -250,12 +250,19 @@
 
   function refreshScrollbars() {
     if (!document.body) return;
+    // Batch reads: first collect all elements needing scrollbar marking
     const nodes = document.body.querySelectorAll('*');
+    const toMark = [];
     for (let i = 0; i < nodes.length; i += 1) {
       const el = nodes[i];
       if (el.classList.contains(SCROLLBAR_CLASS)) continue;
+      // Read phase: measure dimensions
       if (el.scrollHeight - el.clientHeight < 3) continue;
-      markScrollbarSide(el);
+      toMark.push(el);
+    }
+    // Write phase: apply classes
+    for (let i = 0; i < toMark.length; i += 1) {
+      markScrollbarSide(toMark[i]);
     }
   }
 
@@ -271,12 +278,21 @@
   }
 
   let sweepTimer = 0;
+  let _scrollbarsInitialized = false;
+  let _lastContainmentCheck = 0;
+  const CONTAINMENT_CHECK_TTL = 500; // ms
+
   function scheduleSweep() {
     if (sweepTimer) return;
     sweepTimer = window.setTimeout(function () {
       sweepTimer = 0;
+      const now = Date.now();
       refreshScrollbars();
-      refreshContainment();
+      // Throttle containment checks
+      if (now - _lastContainmentCheck > CONTAINMENT_CHECK_TTL) {
+        _lastContainmentCheck = now;
+        refreshContainment();
+      }
     }, 150);
   }
 

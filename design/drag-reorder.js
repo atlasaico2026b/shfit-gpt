@@ -250,15 +250,16 @@
     var current = movable.indexOf(item);
     if (current !== index) {
       var before = this.snapshot();
+      var owner = item.parentNode;
       if (index >= kids.length) {
         // Keep any trailing locked items (for example Dashboard/Settings) pinned.
         var all = this.items();
         var trailingLocked = null;
         for (var j = all.length - 1; j >= 0 && this.isLocked(all[j]); j--) trailingLocked = all[j];
-        if (trailingLocked) container.insertBefore(item, trailingLocked);
-        else container.appendChild(item);
+        if (trailingLocked) owner.insertBefore(item, trailingLocked);
+        else owner.appendChild(item);
       } else {
-        container.insertBefore(item, kids[index]);
+        owner.insertBefore(item, kids[index]);
       }
       this.flip(before, item);
     }
@@ -336,7 +337,7 @@
     if (cancelled && state.dragging) {
       // A cancelled gesture is not a drop: restore the exact starting order.
       state.initialOrder.forEach(function (el) {
-        if (el.parentNode === this.container) this.container.appendChild(el);
+        if (el.parentNode) el.parentNode.appendChild(el);
       }, this);
     }
 

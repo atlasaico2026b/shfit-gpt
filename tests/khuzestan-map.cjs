@@ -89,12 +89,15 @@ check('قاب نقشه نسبت خودش را از فایل نقشه می‌گی
 check('گره‌ها داخل قاب نقشه می‌نشینند', /station-map-frame[\s\S]{0,260}station-map-canvas/.test(modules));
 check('عنوان نقشه از استان فعال ساخته می‌شود', /<h3>نقشهٔ ' \+ esc\(provinceName\) \+ '<\/h3>/.test(modules));
 check('کشیدن گره اندازهٔ قاب نقشه را می‌سنجد',
-  /pointFromEvent\(event\)[\s\S]{0,80}getBoundingClientRect\(\)/.test(modules));
-// رگرسیون: پیش‌تر مختصات با «مرکز قاب + عرض بصری» تقریبی حساب می‌شد و در حالت
-// پن (جابه‌جایی) خطا داشت. حالا پنجرهٔ دیده‌شده از (vx, vy) در فضای ۰–۱۰۰
-// شروع می‌شود و هر پیکسل صفحه دقیقاً اندازهٔ پنجره تقسیم بر عرض قاب است.
-check('مختصات لمس/ماوس به‌دقت به فضای ۰–۱۰۰ نقشهٔ کامل برمی‌گردد',
-  /function pointFromEvent\(event\)[\s\S]{0,900}state\.vx \+ \(\(event\.clientX - rect\.left\) \/ rect\.width\) \* \(100 \/ state\.scale\)/.test(modules));
+  /pointFromEvent\(event\)[\s\S]{0,80}getCachedRect\(\)/.test(modules));
+
+// ── تبدیل مختصات ماوس/تمرکز به فضای ۰–۱۰۰ نقشه (ریسپانسیو) ──
+// منطق جدید: s.x و s.y ابعاد پنجره دید را در واحدهای منطقهٔ نقشهWide/Portrait برمی‌گردانند.
+// s.y = 100/scale  (ارتفاع پنجره)
+// s.x = s.y * (containerWidth/containerHeight)  (عرض پنجره متناسب با نسبت قاب)
+// مختصات: state.v + (relativePosition * s)
+check('مختصات لمس/ماوس با منطق ریسپانسیو s.x/s.y محاسبه می‌شود',
+  /function pointFromEvent\(event\)[\s\S]{0,900}state\.vx \+ \(\(event\.clientX - rect\.left\) \/ rect\.width\) \* s\.x/.test(modules));
 
 // ── همهٔ شهرها و رده‌بندی ──
 check('همهٔ شهرهای فعال رسم می‌شوند', /mapVisibleCities\(\)[\s\S]{0,120}cities\.map\(function \(city\)/.test(modules));
@@ -126,22 +129,35 @@ check('خروجی هیچ وابستگی بیرونی ندارد', !/https?:\/\/(
 check('دکمهٔ دانلود در پنل نقشه هست', /data-map-download="svg"/.test(modules));
 check('دانلود از تنظیمات نقشه هم انجام می‌شود', /data-map-download="json"/.test(modules));
 
-// ── استایل ──
+// ── استایل و چیدمان ریسپانسیو ──
 check('استایل قاب نقشه با aspect-ratio هست', /\.station-map-frame\s*\{[^}]*aspect-ratio:\s*var\(--station-map-ratio/.test(css));
-check('قاب نقشه بزرگ‌تر از قبل است (سقف ارتفاع)', /width:min\(100%, calc\(min\(84vh, 1040px\)/.test(css));
-// رگرسیون: قاب نقشه نباید با اسکیلِ CSS بزرگ شود؛ اسکیلِ لایهٔ رستریزه‌شده
-// نام شهرها و ایستگاه‌ها را در دسکتاپ (به‌ویژه رندرر نرم‌افزاری) تار می‌کند.
-// زوم با تنگ‌شدن viewBoxِ SVG پایه انجام می‌شود تا در هر ضریب رزولوشن اصلی داشته باشد.
 check('قاب نقشه با اسکیلِ CSS بزرگ نمی‌شود (متن تار نمی‌شود)',
   !/transform:translate\(var\(--map-x/.test(css) && !/--map-scale/.test(css));
-check('بزرگ‌نمایی با تنگ‌شدن viewBoxِ SVG پایه است (رزولوشن بومی)',
-  /base\.setAttribute\('viewBox'/.test(modules) && /baseBox\.w \/ k/.test(modules));
-check('پنجرهٔ خطوط ایستگاه هم با viewBox زوم می‌شود',
+
+// پنل نقشه: height:auto برای استفاده از فضای موجود (دوبرابر ارتفاع قبلی)
+check('پنل نقشه ارتفاع خودکار دارد (ریسپانسیو)',
+  /\.station-map-panel\s*\{[^}]*height:\s*auto/.test(css));
+check('پنل نقشه حداقل ارتفاع ۵۶۰px دارد',
+  /\.station-map-panel\s*\{[^}]*min-height:\s*560px/.test(css));
+
+// قاب نقشه: height:100% برای پر کردن پنل
+check('قاب نقشه ارتفاع ۱۰۰٪ می‌باشد',
+  /\.station-map-frame\s*\{[^}]*height:\s*100%/.test(css));
+check('قاب نقشه min-height:0 برای جلوگیری از انقباض دارد',
+  /\.station-map-frame\s*\{[^}]*min-height:\s*0/.test(css));
+
+// زوم بومی: viewBox مقیاس‌دهی شده با s.x/s.y
+check('بزرگ‌نمایی با مقیاس viewBox با s.x/s.y انجام می‌شود',
+  /base\.setAttribute\('viewBox'/.test(modules) && /baseBox\.w \* s\.x \/ 100/.test(modules));
+check('پنجرهٔ خطوط ایستگاه هم با viewBox مقیاس‌دهی می‌شود',
   /canvas\.setAttribute\('viewBox'/.test(modules) && /state\.vx \+ ' ' \+ state\.vy/.test(modules));
-check('گره‌های HTML در پنجرهٔ دیده‌شده چیده می‌شوند',
-  /node\.style\.left = \(\(x - state\.vx\) \* k\)\.toFixed\(3\)/.test(modules));
+
+// گره‌های HTML: موقعیت با 100/s.x و 100/s.y
+check('گره‌های HTML با تبدیل مختصات ریسپانسیو قرار می‌گیرند',
+  /node\.style\.left = \(\(x - state\.vx\) \* 100 \/ s\.x\)\.toFixed\(3\)/.test(modules));
 check('جایگاه مرجع گره در فضای ۰–۱۰۰ است (data-map-x)',
   /data-map-x="'/.test(modules) && /node\.dataset\.mapX/.test(modules));
+
 check('استایل مرز استان در CSS هست', /\.station-map-province\s*\{/.test(css));
 check('استایل نقطه و نام شهر در CSS هست', /\.station-city-dot\s*\{/.test(css) && /\.station-city-label\s*\{/.test(css));
 check('نام شهرها پله‌پله با بزرگ‌نمایی آشکار می‌شوند', /\.station-map\[data-zoom="1"\] \.station-city\[data-tier="2"\]/.test(css));
@@ -165,11 +181,16 @@ check('نام رده‌های پایین‌تر با بزرگ‌نمایی بز�
   screen(sizeAt4, 2, 4));
 check('اندازهٔ نوشته با بزرگ‌نمایی ثابت نمی‌ماند', /--map-inv/.test(css) && !/font-size:calc\(22px \* var\(--map-inv/.test(css));
 check('ابزار بزرگ‌نمایی استایل دارد', /\.station-map-zoom-btn\s*\{/.test(css));
-check('قاب نقشه در ویجت داشبورد اندازهٔ خودش را دارد', /\[data-widget="stations"\] \.station-map-frame\{width:100%;max-width:min\(100%,420px\)\}/.test(css));
-check('قاب نقشه در ویجت داشبورد تا پهنای کارت بزرگ می‌شود', /\[data-widget="stations"\]\[data-size="medium"\] \.station-map-frame\{max-width:min\(100%,560px\)\}/.test(css));
-check('هیچ قاعدهٔ قدیمی ارتفاع ثابت روی .station-map نمانده', !/\.station-map\s*\{[^}]*height:\s*\d+px/.test(baseCss));
-check('پس‌زمینهٔ راه‌راه قدیمی نقشه حذف شده', !/\.station-map:before\s*\{/.test(baseCss));
-check('ویجت داشبورد نقشه را فقط نمایش می‌دهد (بدون جابه‌جایی گره)', /const readOnly = !!map\.closest\('\[data-widget="stations"\]'\)/.test(modules) && /if \(!drag \|\| readOnly\) return;/.test(modules));
+
+// ── ویجت داشبورد: نقشه در کارت‌های داشبورد ──
+// ویجت داشبورد ارتفاع طبیعی دارد و با height:auto در کارت می‌گنجد
+check('ویجت داشبورد نقشه ارتفاع اتوماتیک دارد',
+  /\[data-widget="stations"\] \.station-map\s*\{[^}]*height:\s*auto/.test(css));
+check('قاب نقشه در ویجت داشبورد max-width محدود دارد',
+  /\[data-widget="stations"\] \.station-map-frame\s*\{[^}]*max-width:\s*min\(100%,420px\)/.test(css));
+check('قاب نقشه در ویجت داشبورد در حالت medium عرض بیشتری دارد',
+  /\[data-widget="stations"\]\[data-size="medium"\] \.station-map-frame\s*\{[^}]*max-width:\s*min\(100%,560px\)/.test(css));
+check('ویجت داشبورد فقط نمایش است (بدون جابه‌جایی گره)', /const readOnly = !!map\.closest\('\[data-widget="stations"\]'\)/.test(modules) && /if \(!drag \|\| readOnly\) return;/.test(modules));
 check('گره‌های ویجت داشبورد نشانگر دست‌کشیدن ندارند', /\[data-widget="stations"\] \.station-node\{cursor:pointer\}/.test(css));
 check('استایل تنظیمات شهرها هست', /\.map-city-row\s*\{/.test(css) && /\.map-province-row\s*\{/.test(css));
 

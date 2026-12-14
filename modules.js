@@ -1980,7 +1980,7 @@ function renderTable(moduleKey, data) {
         'موردی مطابق جست‌وجو یا فیلتر پیدا نشد.' :
         'هنوز اطلاعاتی ثبت نشده است. برای شروع روی «ثبت مورد جدید» بزن.') + '</div>';
     }
-    return '<div class="module-table-wrap" style="width:100%;max-width:100%;min-width:0"><table class="module-table"><thead><tr>' +
+    return '<div class="module-table-wrap" style="width:100%;max-width:100%;min-width:0"><table class="module-table"><thead data-sort-module="' + esc(moduleKey) + '"><tr>' +
       '<th class="module-check-cell"><input type="checkbox" data-module-select-all aria-label="انتخاب همهٔ ردیف‌ها"></th>' +
       columns.map(function (key) {
         return sortableHeader(moduleKey, key, columnLabel(moduleKey, key), moduleKey);
@@ -6494,6 +6494,9 @@ function renderTable(moduleKey, data) {
       '<path class="station-map-province" d="' + esc(map.path) + '"></path>' + roads + dots + '</svg>';
   }
 
+  // قاب نقشه نسبتِ ثابت ندارد و ۱۰۰٪ عرض/ارتفاعِ کادرِ میزبانش را می‌گیرد (دسکتاپ
+  // عریض، موبایل عمودی). پنجرهٔ زوم (createMapZoom) پهنا/ارتفاعِ واقعیِ قاب را در
+  // هر رندر اندازه می‌گیرد و پنجرهٔ رزولوشن اصلی را با همان نسبت می‌سازد.
   function stationMapInner(records) {
     const groups = stationGroups(records);
     const positions = stationPositions(groups);
@@ -6922,18 +6925,83 @@ function renderTable(moduleKey, data) {
     const frame = map.querySelector('[data-station-frame]');
     if (!frame) return null;
     const maxScale = Number(opts.maxScale) || 8 * MAP_ZOOM_POWER;
-    // vx/vy: گوشهٔ بالا-چپِ پنجرهٔ دیده‌شده، در فضای ۰–۱۰۰ِ نقشهٔ کامل.
-    // پنجره در هر لحظه (۱۰۰/k)×(۱۰۰/k) از همان فضا است.
-    const state = { scale: 1, vx: 0, vy: 0 };
-    const pointers = new Map();
-    let pan = null;
-    let pinch = null;
     // viewBoxِ کاملِ SVG پایه (مثلاً ۰ ۰ ۱۰۰۰ ۱۲۶۲) برای محاسبهٔ viewBoxِ زوم‌شده.
     const baseEl0 = frame.querySelector('.station-map-base');
     let baseBox = null;
     if (baseEl0) {
       const parts = String(baseEl0.getAttribute('viewBox') || '').split(/\s+/).map(Number);
       if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) baseBox = { w: parts[2], h: parts[3] };
+    }
+    const fallbackRatio = baseBox ? baseBox.w / baseBox.h : 1;
+    // vx/vy: گوشهٔ بالا-چپِ پنجرهٔ دیده‌شده، در فضای ۰–۱۰۰ِ نقشهٔ کامل.
+    // ارتفاع پنجره در هر لحظه ۱۰۰/k است و پهنا به نسبتِ واقعیِ قاب درمی‌آید
+    // (قاب، ۱۰۰٪ عرض/ارتفاعِ کادرِ میزبان است: دسکتاپ عریض، موبایل عمودی).
+    // Initial centered offsets when map fits entirely within viewport
+    const initialS = (function () {
+      const base = 100;
+      if (frame.getBoundingClientRect && baseBox) {
+        const r = frame.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          const frameRatio = r.width / r.height;
+          const mapRatio = baseBox.w / baseBox.h;
+          const fitRatio = frameRatio / mapRatio;
+          if (fitRatio >= 1) {
+            return { x: base * fitRatio, y: base };
+          } else {
+            return { x: base, y: base / fitRatio };
+          }
+        }
+      }
+      return { x: base, y: base };
+    })();
+    const state = { scale: 1, vx: (100 - initialS.x) / 2, vy: (100 - initialS.y) / 2 };
+    const pointers = new Map();
+    let pan = null;
+    let pinch = null;
+
+    // Cache frame rect to avoid repeated getBoundingClientRect calls
+    let _cachedRect = null;
+    let _cachedRectTime = 0;
+    const RECT_CACHE_TTL = 50; // ms
+
+    function getCachedRect() {
+      const now = Date.now();
+      if (!_cachedRect || now - _cachedRectTime > RECT_CACHE_TTL) {
+        _cachedRect = frame.getBoundingClientRect();
+        _cachedRectTime = now;
+      }
+      return _cachedRect;
+    }
+
+    // Invalidate cache on resize or when frame size changes
+    function invalidateRectCache() {
+      _cachedRect = null;
+    }
+
+    // اندازهٔ پنجرهٔ دیده‌شده در واحد نقشه: ارتفاع ۱۰۰/k و پهنا بر حسب
+    // نسبت قاب نسبت به نسبت نقشه، تا تمام نقشه در زوم ۱۰۰٪ قابل دیدن باشد.
+    // sx/sy = (۱۰۰/k) × min(۱، نسبتِ قاب/نسبتِ نقشه) برای هر محور
+    function spans() {
+      const k = state.scale || 1;
+      const base = 100 / k;
+      if (frame.getBoundingClientRect && baseBox) {
+        const r = getCachedRect();
+        if (r.width > 0 && r.height > 0) {
+          const frameRatio = r.width / r.height;
+          const mapRatio = baseBox.w / baseBox.h;
+          // اگر قاب عریض‌تر از نقشه است، ارتفاع کنترل‌کننده است (sy=base)،
+          // عرض متناسب با نسبت می‌شود. اگر قاب بلندتر است، عرض کنترل‌کننده است.
+          const fitRatio = frameRatio / mapRatio;
+          if (fitRatio >= 1) {
+            // قاب عریض‌تر یا برابر: ارتفاع کامل می‌گنجد، عرض متناسب
+            return { x: base * fitRatio, y: base };
+          } else {
+            // قاب بلندتر: عرض کامل می‌گنجد، ارتفاع متناسب
+            return { x: base, y: base / fitRatio };
+          }
+        }
+      }
+      return { x: base, y: base };
     }
 
     function paintLabel() {
@@ -6942,14 +7010,21 @@ function renderTable(moduleKey, data) {
     }
 
     function clampPan() {
-      const span = 100 / state.scale;
-      state.vx = Math.min(Math.max(0, state.vx), 100 - span);
-      state.vy = Math.min(Math.max(0, state.vy), 100 - span);
+      const s = spans();
+      // When viewport is larger than map (s.x > 100 or s.y > 100), center the map.
+      // Max offset is 0 (map is fully visible), min offset is 100 - s.x (negative means map extends beyond viewport).
+      const maxX = Math.max(0, 100 - s.x);
+      const maxY = Math.max(0, 100 - s.y);
+      const minX = Math.min(0, 100 - s.x);
+      const minY = Math.min(0, 100 - s.y);
+      state.vx = Math.min(Math.max(minX, state.vx), maxX);
+      state.vy = Math.min(Math.max(minY, state.vy), maxY);
     }
 
     function apply() {
-      clampPan();
       const k = state.scale;
+      const s = spans();
+      clampPan();
       const inv = 1 / k;
       frame.style.setProperty('--map-inv', String(inv));
       const sizes = mapLabelSizes(k);
@@ -6958,10 +7033,12 @@ function renderTable(moduleKey, data) {
       });
       // زوم بومی: viewBoxِ SVG پایه به اندازهٔ پنجرهٔ دیده‌شده تنگ می‌شود تا
       // نوشته و خطوط در رزولوشن اصلی رندر شوند (نه اسکیلِ لایهٔ رستری).
+      // پهنا/ارتفاعِ viewBox با نسبتِ واقعیِ قاب می‌آید تا «meet» قاب را دقیقاً
+      // بگیرد و دو لایه (پایه و خطوط) هرگز از هم جدا نشوند.
       const base = frame.querySelector('.station-map-base');
       if (base && baseBox) {
-        const w = (baseBox.w / k).toFixed(3);
-        const h = (baseBox.h / k).toFixed(3);
+        const w = (baseBox.w * s.x / 100).toFixed(3);
+        const h = (baseBox.h * s.y / 100).toFixed(3);
         base.setAttribute('viewBox',
           (state.vx / 100 * baseBox.w).toFixed(3) + ' ' +
           (state.vy / 100 * baseBox.h).toFixed(3) + ' ' + w + ' ' + h);
@@ -6969,17 +7046,18 @@ function renderTable(moduleKey, data) {
       // خطوط ایستگاه روی شبکهٔ ۰–۱۰۰ هستند؛ همان پنجرهٔ دیده‌شده را نشان می‌دهد.
       const canvas = frame.querySelector('.station-map-canvas');
       if (canvas) {
-        const span = (100 / k).toFixed(4);
-        canvas.setAttribute('viewBox', state.vx + ' ' + state.vy + ' ' + span + ' ' + span);
+        canvas.setAttribute('viewBox', state.vx + ' ' + state.vy + ' ' + s.x.toFixed(4) + ' ' + s.y.toFixed(4));
       }
       // گره‌های HTML: جایگاهشان در فضای ۰–۱۰۰ است (data-map-x/y) و به درصدِ
-      // پنجرهٔ دیده‌شده تبدیل می‌شود؛ اندازه با --map-inv جبران شده.
+      // پنجرهٔ دیده‌شده تبدیل می‌شود؛ اندازه با --map-inv جبران شده. سهم هر محور
+      // به پهنا/ارتفاعِ همان محور می‌رسد تا در کادر عریض (دسکتاپ) هم لایه‌ها
+      // از هم جدا نشوند.
       Array.prototype.forEach.call(frame.querySelectorAll('.station-node'), function (node) {
         const x = node.dataset.mapX != null ? parseFloat(node.dataset.mapX) : parseFloat(node.style.left);
         const y = node.dataset.mapY != null ? parseFloat(node.dataset.mapY) : parseFloat(node.style.top);
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        node.style.left = ((x - state.vx) * k).toFixed(3) + '%';
-        node.style.top = ((y - state.vy) * k).toFixed(3) + '%';
+        node.style.left = ((x - state.vx) * 100 / s.x).toFixed(3) + '%';
+        node.style.top = ((y - state.vy) * 100 / s.y).toFixed(3) + '%';
       });
       map.dataset.zoom = String(mapZoomTier(k));
       map.dataset.labels = mapSettings().alwaysLabels ? 'all' : 'auto';
@@ -6992,23 +7070,26 @@ function renderTable(moduleKey, data) {
     function zoomTo(next, clientX, clientY) {
       const target = Math.min(maxScale, Math.max(1, next));
       if (Math.abs(target - state.scale) < 0.001) return;
-      const rect = frame.getBoundingClientRect();
+      const rect = getCachedRect();
       if (!rect.width || !rect.height) return;
+      const before = spans();
       const fx = clientX == null ? rect.width / 2 : clientX - rect.left;
       const fy = clientY == null ? rect.height / 2 : clientY - rect.top;
-      const ax = state.vx + (fx / rect.width) * (100 / state.scale);
-      const ay = state.vy + (fy / rect.height) * (100 / state.scale);
+      const ax = state.vx + (fx / rect.width) * before.x;
+      const ay = state.vy + (fy / rect.height) * before.y;
       state.scale = target;
-      state.vx = ax - (fx / rect.width) * (100 / target);
-      state.vy = ay - (fy / rect.height) * (100 / target);
+      const after = spans();
+      state.vx = ax - (fx / rect.width) * after.x;
+      state.vy = ay - (fy / rect.height) * after.y;
       if (state.scale === 1) { state.vx = 0; state.vy = 0; }
       apply();
     }
 
     function reset() {
       state.scale = 1;
-      state.vx = 0;
-      state.vy = 0;
+      const s = spans();
+      state.vx = (100 - s.x) / 2;
+      state.vy = (100 - s.y) / 2;
       apply();
     }
 
@@ -7016,14 +7097,15 @@ function renderTable(moduleKey, data) {
     // شده است. پنجرهٔ دیده‌شده از (vx, vy) شروع می‌شود و اندازه‌اش ۱۰۰/k است؛
     // سهم هر پیکسل صفحه = اندازهٔ پنجره تقسیم بر عرض قاب.
     function pointFromEvent(event) {
-      const rect = frame.getBoundingClientRect();
+      const rect = getCachedRect();
       if (!rect.width || !rect.height) return { x: 0, y: 0 };
+      const s = spans();
       // با بزرگ‌نمایی، دقت ذخیره‌سازی هم ریزتر می‌شود تا هر پیکسل صفحه اثر داشته باشد.
       // در بزرگ‌نمایی‌های عمیق (که حالا تا سه برابر دورتر می‌رود) یک پلهٔ دقت هم
       // بیشتر می‌شود تا جابه‌جایی گره با پیکسل صفحه بخوانَد.
       const factor = state.scale > 8 ? 1000 : state.scale > 1 ? 100 : 10;
-      const x = state.vx + ((event.clientX - rect.left) / rect.width) * (100 / state.scale);
-      const y = state.vy + ((event.clientY - rect.top) / rect.height) * (100 / state.scale);
+      const x = state.vx + ((event.clientX - rect.left) / rect.width) * s.x;
+      const y = state.vy + ((event.clientY - rect.top) / rect.height) * s.y;
       return {
         x: Math.round(Math.min(100, Math.max(0, x)) * factor) / factor,
         y: Math.round(Math.min(100, Math.max(0, y)) * factor) / factor
@@ -7031,11 +7113,25 @@ function renderTable(moduleKey, data) {
     }
 
     function onWheel(event) {
-      // چرخ ماوس فقط وقتی روی نقشهٔ فعال است بزرگ‌نمایی می‌کند تا اسکرول صفحه
-      // گیر نکند؛ Ctrl/⌘ + چرخ همیشه بزرگ‌نمایی است (پینچ ترک‌پد هم همین را می‌فرستد).
-      if (!event.ctrlKey && !event.metaKey && map.dataset.active !== '1') return;
+      // چرخ ماوس روی نقشه بزرگ‌نمایی می‌کند؛ کنترل‌کننده‌اسکرول صفحه‌فقط
+      // وقتی نشانگر روی نقشه است. Ctrl/⌘ + چرخ همیشه بزرگ‌نمایی است.
+      // بررسی مسیر رویداد (composedPath) برای اطمینان از اینکه نقشه در مسیر است.
+      const path = event.composedPath ? event.composedPath() : [];
+      const isOverMap = path.includes(map);
+      if (!isOverMap) return;
+      // نرمال‌سازی deltaY بر اساس deltaMode:
+      // 0 = DOM_DELTA_PIXEL (پیکسل) — بالفعل نرمال
+      // 1 = DOM_DELTA_LINE (خط) — ضریب معمول ۱۶-۴۰ پیکسل بر خط (استفاده ۲۰)
+      // 2 = DOM_DELTA_PAGE (صفحه) — ضریب معمول ۱۰۰-۸۰۰ پیکسل بر صفحه (استفاده ۴۰۰)
+      let dy = event.deltaY;
+      if (event.deltaMode === 1) {
+        dy *= 20; // خط به پیکسل (تقریباً)
+      } else if (event.deltaMode === 2) {
+        dy *= 400; // صفحه به پیکسل (تقریباً)
+      }
+      // جلوگیری از اسکرول پیش‌فرض فقط روی نقشه
       event.preventDefault();
-      zoomTo(state.scale * Math.exp(-event.deltaY * 0.0016 * MAP_ZOOM_POWER), event.clientX, event.clientY);
+      zoomTo(state.scale * Math.exp(-dy * 0.0016 * MAP_ZOOM_POWER), event.clientX, event.clientY);
     }
 
     function onDown(event) {
@@ -7072,10 +7168,11 @@ function renderTable(moduleKey, data) {
       if (!pan || pan.id !== event.pointerId) return;
       // کشیدن پس‌زمینه = جابه‌جایی پنجرهٔ دیده‌شده در واحد نقشه (۰–۱۰۰)؛
       // یک پیکسل صفحه در حالت زوم به جابه‌جایی ریزتر بر نقشه تبدیل می‌شود.
-      const rect = frame.getBoundingClientRect();
+      const rect = getCachedRect();
       if (!rect.width || !rect.height) return;
-      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * (100 / state.scale);
-      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * (100 / state.scale);
+      const s = spans();
+      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * s.x;
+      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * s.y;
       apply();
     }
 
@@ -7089,7 +7186,17 @@ function renderTable(moduleKey, data) {
     }
 
     const signal = opts.signal;
-    map.addEventListener('wheel', onWheel, { passive: false, signal: signal });
+    // نسبت قاب با تغییر اندازهٔ پنجره/ویرایش چیدمان عوض می‌شود؛ هر بار پنجرهٔ
+    // زوم را به نسبت تازه بازنشانی می‌کنیم تا لایه‌ها از هم جدا نشوند.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(function () {
+        invalidateRectCache();
+        apply();
+      }).observe(frame);
+    }
+    // Capture-phase wheel listener to intercept before parent scroll containers.
+    // The map element itself must handle wheel for zoom; parent scroll containers must not steal it.
+    map.addEventListener('wheel', onWheel, { passive: false, capture: true, signal: signal });
     map.addEventListener('pointerdown', onDown, { signal: signal });
     map.addEventListener('pointermove', onMove, { signal: signal });
     map.addEventListener('pointerup', onUp, { signal: signal });
@@ -7104,7 +7211,7 @@ function renderTable(moduleKey, data) {
     }, { signal: signal });
 
     apply();
-    return { state: state, reset: reset, zoomTo: zoomTo, pointFromEvent: pointFromEvent, apply: apply };
+    return { state: state, reset: reset, zoomTo: zoomTo, pointFromEvent: pointFromEvent, apply: apply, spans: spans };
   }
 
   function wireStationMap(section) {
@@ -7144,9 +7251,9 @@ function renderTable(moduleKey, data) {
       drag.node.dataset.mapX = drag.x;
       drag.node.dataset.mapY = drag.y;
       const z = zoom ? zoom.state : null;
-      const k = z ? z.scale : 1;
-      drag.node.style.left = ((drag.x - (z ? z.vx : 0)) * k).toFixed(3) + '%';
-      drag.node.style.top = ((drag.y - (z ? z.vy : 0)) * k).toFixed(3) + '%';
+      const s = zoom ? zoom.spans() : { x: 100, y: 100 };
+      drag.node.style.left = ((drag.x - (z ? z.vx : 0)) * 100 / s.x).toFixed(3) + '%';
+      drag.node.style.top = ((drag.y - (z ? z.vy : 0)) * 100 / s.y).toFixed(3) + '%';
       drawStationLines(map);
     }, { signal: signal });
     map.addEventListener('pointerup', async function (event) {
