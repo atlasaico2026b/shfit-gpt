@@ -6936,25 +6936,11 @@ function renderTable(moduleKey, data) {
     // vx/vy: گوشهٔ بالا-چپِ پنجرهٔ دیده‌شده، در فضای ۰–۱۰۰ِ نقشهٔ کامل.
     // ارتفاع پنجره در هر لحظه ۱۰۰/k است و پهنا به نسبتِ واقعیِ قاب درمی‌آید
     // (قاب، ۱۰۰٪ عرض/ارتفاعِ کادرِ میزبان است: دسکتاپ عریض، موبایل عمودی).
-    // Initial centered offsets when map fits entirely within viewport
-    const initialS = (function () {
-      const base = 100;
-      if (frame.getBoundingClientRect && baseBox) {
-        const r = frame.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          const frameRatio = r.width / r.height;
-          const mapRatio = baseBox.w / baseBox.h;
-          const fitRatio = frameRatio / mapRatio;
-          if (fitRatio >= 1) {
-            return { x: base * fitRatio, y: base };
-          } else {
-            return { x: base, y: base / fitRatio };
-          }
-        }
-      }
-      return { x: base, y: base };
-    })();
-    const state = { scale: 1, vx: (100 - initialS.x) / 2, vy: (100 - initialS.y) / 2 };
+    // Initial centered offsets when map fits entirely within viewport.
+    // Use spans() to compute initial fit based on ACTUAL frame dimensions at apply() time,
+    // not at createMapZoom() time (which may be before layout resolves for dashboard widget).
+    let _initialFitDone = false;
+    const state = { scale: 1, vx: 0, vy: 0 };
     const pointers = new Map();
     let pan = null;
     let pinch = null;
@@ -7024,6 +7010,18 @@ function renderTable(moduleKey, data) {
     function apply() {
       const k = state.scale;
       const s = spans();
+      // On first apply (initial fit), center the map to fit both dimensions
+      if (!_initialFitDone) {
+        // Only mark initial fit done if frame has valid non-zero dimensions
+        const rect = getCachedRect();
+        const hasValidDimensions = rect.width > 1 && rect.height > 1;
+        if (hasValidDimensions) {
+          state.vx = (100 - s.x) / 2;
+          state.vy = (100 - s.y) / 2;
+          _initialFitDone = true;
+        }
+        // If not valid, _initialFitDone stays false → next apply() will retry
+      }
       clampPan();
       const inv = 1 / k;
       frame.style.setProperty('--map-inv', String(inv));
@@ -7087,9 +7085,7 @@ function renderTable(moduleKey, data) {
 
     function reset() {
       state.scale = 1;
-      const s = spans();
-      state.vx = (100 - s.x) / 2;
-      state.vy = (100 - s.y) / 2;
+      _initialFitDone = false;
       apply();
     }
 

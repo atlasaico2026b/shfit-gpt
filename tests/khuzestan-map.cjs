@@ -183,9 +183,9 @@ check('اندازهٔ نوشته با بزرگ‌نمایی ثابت نمی‌م
 check('ابزار بزرگ‌نمایی استایل دارد', /\.station-map-zoom-btn\s*\{/.test(css));
 
 // ── ویجت داشبورد: نقشه در کارت‌های داشبورد ──
-// ویجت داشبورد ارتفاع طبیعی دارد و با height:auto در کارت می‌گنجد
-check('ویجت داشبورد نقشه ارتفاع اتوماتیک دارد',
-  /\[data-widget="stations"\] \.station-map\s*\{[^}]*height:\s*auto/.test(css));
+// ویجت داشبورد باید ارتفاع پنل را پر کند (height:100%)
+check('ویجت داشبورد نقشه ارتفاع ۱۰۰٪ دارد',
+  /\[data-widget="stations"\] \.station-map\s*\{[^}]*height:\s*100%/.test(css));
 check('قاب نقشه در ویجت داشبورد max-width محدود دارد',
   /\[data-widget="stations"\] \.station-map-frame\s*\{[^}]*max-width:\s*min\(100%,420px\)/.test(css));
 check('قاب نقشه در ویجت داشبورد در حالت medium عرض بیشتری دارد',
