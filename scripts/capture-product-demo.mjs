@@ -30,6 +30,7 @@ for (let i=0; i<scenes.length; i++) {
   await page.waitForTimeout(2800);
   await page.screenshot({ path: path.join(out, String(i+1).padStart(2,'0') + '-' + view + '.png') });
 }
+await page.setViewportSize({ width: 1080, height: 1350 });
 const dashboard = await fs.readFile(path.join(out,'01-dashboard.png'));
 const hero = 'data:image/png;base64,' + dashboard.toString('base64');
 const poster = `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><style>
