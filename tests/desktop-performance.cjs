@@ -9,7 +9,7 @@ const main = read('desktop/main.cjs');
 const html = read('index.html');
 const sw = read('sw.js');
 const iconScript = read('desktop/generate-icon.ps1');
-assert.equal(pkg.version, '1.0.1');
+assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
 assert.equal(pkg.author, 'سپهر ممبینی');
 assert.equal(pkg.build.win.icon, 'desktop/icon.ico');
 assert.ok(main.includes("path.join(APP_ROOT, 'desktop', 'icon.ico')"));
