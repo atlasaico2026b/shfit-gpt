@@ -53,21 +53,21 @@ jobs:
       - name: Upload Windows packages as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-Windows-v1.0.1
+          name: ATLAS-SHIFT-Windows-v1.0.2
           path: |
-            dist/ATLAS-SHIFT-1.0.1-Setup.exe
-            dist/ATLAS-SHIFT-1.0.1-Portable.exe
+            dist/ATLAS-SHIFT-1.0.2-Setup.exe
+            dist/ATLAS-SHIFT-1.0.2-Portable.exe
           if-no-files-found: error
           retention-days: 30
       - name: Publish downloadable GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
+          tag_name: v1.0.2
           target_commitish: main
-          name: ATLAS SHIFT 1.0.1
+          name: ATLAS SHIFT 1.0.2
           body: |
-            ## ATLAS SHIFT 1.0.1 for Windows
+            ## ATLAS SHIFT 1.0.2 for Windows
 
             طراحی و برنامه‌نویسی: **سپهر ممبینی**
 
@@ -78,8 +78,8 @@ jobs:
 
             هر دو فایل برای ویندوز ۶۴ بیتی (x64) ساخته شده‌اند.
           files: |
-            dist/ATLAS-SHIFT-1.0.1-Setup.exe
-            dist/ATLAS-SHIFT-1.0.1-Portable.exe
+            dist/ATLAS-SHIFT-1.0.2-Setup.exe
+            dist/ATLAS-SHIFT-1.0.2-Portable.exe
           draft: false
           prerelease: false
           make_latest: true
