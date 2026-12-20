@@ -1,6 +1,6 @@
 {
   "name": "atlas-shift",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "ATLAS SHIFT — Persian RTL offline-first workforce and HSE operations app",
   "main": "desktop/main.cjs",
