@@ -1,0 +1,60 @@
+name: Capture ATLAS SHIFT product demo
+on:
+  push:
+    branches:
+      - media/product-demo-capture
+    paths:
+      - '.github/workflows/product-demo-capture.yml'
+      - 'scripts/capture-product-demo.mjs'
+      - 'index.html'
+      - 'modules.js'
+      - 'design/**'
+      - 'assets/**'
+      - 'icon.svg'
+      - 'manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local app server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/atlas-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+      - name: Capture actual application pages and poster
+        run: node scripts/capture-product-demo.mjs
+      - name: Render motion preview
+        run: |
+          cd product-demo
+          : > frames.txt
+          for f in *.png; do
+            [ "$f" = "ATLAS-SHIFT-Poster.png" ] && continue
+            printf "file '%s'\nduration 3\n" "$f" >> frames.txt
+          done
+          last=$(ls [0-9][0-9]-*.png | tail -n 1)
+          printf "file '%s'\n" "$last" >> frames.txt
+          ffmpeg -y -f concat -safe 0 -i frames.txt -vf "fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -c:v libx264 -preset veryfast -crf 21 -movflags +faststart ATLAS-SHIFT-Product-Demo-Preview.mp4
+      - name: Upload screenshots, poster and motion preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-Product-Demo-1.0.2
+          path: product-demo/
+          if-no-files-found: error
+          retention-days: 30
