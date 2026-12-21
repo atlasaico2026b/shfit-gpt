@@ -1,0 +1,45 @@
+name: Capture ATLAS SHIFT product demo
+on:
+  push:
+    branches:
+      - media/product-demo-capture
+    paths:
+      - '.github/workflows/product-demo-capture.yml'
+      - 'scripts/capture-product-demo.mjs'
+      - 'scripts/interactive-demo.mjs'
+      - 'index.html'
+      - 'modules.js'
+      - 'design/**'
+      - 'assets/**'
+      - 'icon.svg'
+      - 'manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright ffmpeg-static
+          npx playwright install chromium
+      - name: Start local app server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/atlas-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+      - name: Capture interactive application demonstration
+        run: node scripts/interactive-demo.mjs
+      - name: Upload interactive demo, screenshots and storyboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-Product-Demo-1.0.2
+          path: product-demo/
+          if-no-files-found: error
+          retention-days: 30
