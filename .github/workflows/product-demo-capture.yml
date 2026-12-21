@@ -26,7 +26,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright ffmpeg-static
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Start local app server
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/atlas-http.log 2>&1 &
