@@ -36,7 +36,7 @@ async function go(view){await page.goto(view==='dashboard'?base:base+'?view='+vi
 async function openNew(view){await page.locator('[data-module-action="new"][data-view="'+view+'"]').first().click();await page.locator('[data-module-form][data-view="'+view+'"]').waitFor({state:'visible',timeout:10000});}
 async function setSelect(name,preferred){
  const el=page.locator('[data-module-form] select[name="'+name+'"]').first();
- if(await el.count()){
+ if(await el.count() && await el.isVisible()){
   const opts=await el.locator('option').evaluateAll(os=>os.map(o=>({v:o.value,t:o.textContent.trim()})).filter(o=>o.v));
   if(opts.length){const match=preferred?opts.find(o=>o.t.includes(preferred)):null;await el.selectOption(match?match.v:opts[0].v);}
  }
@@ -46,7 +46,7 @@ async function fillText(name,value){
  if(await el.count() && await el.isVisible()) await el.fill(String(value));
 }
 async function fillRequiredSelects(){
- const names=await page.locator('[data-module-form] select[required]').evaluateAll(es=>es.map(e=>e.name));
+ const names=await page.locator('[data-module-form] select[required]:visible').evaluateAll(es=>es.map(e=>e.name));
  for(const name of names) await setSelect(name);
 }
 async function submitForm(view){
@@ -82,7 +82,7 @@ for(let i=0;i<people.length;i++){
  await setSelect('workplace','اهواز');
  await setSelect('unit',i%2===0?'ایمنی و آتش‌نشانی':'بهره‌برداری');
  await setSelect('workType',i%2===0?'شیفت کاری':'روزکار ثابت');
- await setSelect('shiftPattern','۱۲ ساعته روز/شب');
+ if(await page.locator('[data-module-form] select[name="shiftPattern"]').isVisible().catch(()=>false)) await setSelect('shiftPattern','۱۲ ساعته روز/شب');
  await fillText('hireDate','۱۴۰۲/۰۱/۰۱');
  await fillRequiredSelects();
  await submitForm('employees');
