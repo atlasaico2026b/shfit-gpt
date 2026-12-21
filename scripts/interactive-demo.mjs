@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import ffmpegPath from 'ffmpeg-static';
 
 const out='product-demo';
 const base='http://127.0.0.1:4173/index.html';
@@ -178,7 +179,7 @@ await context.close();
 await browser.close();
 await fs.copyFile(video,path.join(out,'interactive-capture.webm'));
 const mp4=path.join(out,'ATLAS-SHIFT-Product-Introduction-Interactive-FA.mp4');
-const ff=spawnSync('ffmpeg',['-y','-i',video,'-vf','scale=1920:1080:flags=lanczos,eq=contrast=1.04:saturation=1.12','-c:v','libx264','-preset','medium','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',mp4],{stdio:'inherit'});
+const ff=spawnSync(ffmpegPath,['-y','-i',video,'-vf','scale=1920:1080:flags=lanczos,eq=contrast=1.04:saturation=1.12','-c:v','libx264','-preset','medium','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',mp4],{stdio:'inherit'});
 if(ff.status!==0)throw new Error('ffmpeg conversion failed');
 await fs.writeFile(path.join(out,'storyboard-fa.md'),`# سناریوی تبلیغاتی عملیاتی ATLAS SHIFT 1.0.2\n\nاین نسخه با Playwright در محیط آزمایشی واقعی برنامه اجرا و ضبط شده است. داده‌های کارکنان، مرخصی‌ها و مأموریت‌ها فرضی‌اند و در فضای sandbox برنامه ثبت شده‌اند.\n\n## روایت پیشنهادی گوینده\n\n«در مدیریت عملیات، زمان و دقت اهمیت حیاتی دارند. ATLAS SHIFT اطلاعات نیروی انسانی و عملیات روزانه را در یک محیط یکپارچه گردآوری می‌کند.\n\nدر بخش کارکنان، پرونده پرسنلی را با مشخصات، عنوان شغلی، نوع استخدام، محل خدمت و الگوی شیفت ثبت کنید. در این نمایش، بیست پرونده نمونه ایجاد می‌شود؛ سپس فهرست را بر اساس عنوان شغلی، شماره پرسنلی یا محل خدمت مرتب و جست‌وجو کنید. در پایان، خروجی CSV، Excel، Word، تصویر یا PDF بگیرید.\n\nدر بخش مرخصی‌ها، درخواست‌ها با نوع، بازه زمانی و وضعیت بررسی ثبت و تفکیک می‌شوند. در بخش مأموریت‌ها، مسئول اعزام، نوع فعالیت، محدوده، زمان و نتیجه عملیات در یک پرونده قابل پیگیری قرار می‌گیرد.\n\nبرنامه‌ریزی شیفت، مدیریت ناوگان، ایستگاه‌ها، تجهیزات گازسنجی، یادداشت‌ها، پرونده‌ها، دفترچه تلفن، گزارش‌ها و تنظیمات نیز در دسترس هستند.\n\nATLAS SHIFT؛ مدیریت منسجم‌تر، دسترسی سریع‌تر و کنترل اطلاعات در محیط محلی سازمان.»\n\n## یادداشت فنی و صحت ادعاها\n- داده‌های نمایشی در فضای آزمایشی مستقل برنامه ذخیره شده‌اند؛ از داده واقعی کارکنان استفاده نشده است.\n- ذخیره‌سازی محلی و ماژول رمزنگاری AES-GCM 256 در کد وجود دارد؛ این موضوع به‌تنهایی به معنای تضمین امنیت مطلق یا رمزنگاری تمام فایل‌های خروجی نیست.\n- این ویدیو ضبط عملی مرورگر با فرم‌های واقعی، ثبت داده آزمایشی، مرتب‌سازی و خروجی CSV است.\n- برای ارائه رسمی، صدای گوینده و موسیقی دارای مجوز را به نسخه نهایی اضافه کنید.\n`);
 console.log('Interactive demo captured and rendered: '+mp4);
