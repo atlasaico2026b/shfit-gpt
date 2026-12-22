@@ -122,7 +122,7 @@ jobs:
       - name: Build signed release APK and Google Play AAB
         if: ${{ steps.signing.outcome == 'success' }}
         working-directory: android
-        run: gradle --no-daemon assembleRelease bundleRelease
+        run: gradle --no-daemon --no-parallel --max-workers=1 assembleRelease bundleRelease
 
       - name: Verify release APK signature and package
         if: ${{ steps.signing.outcome == 'success' }}
