@@ -68,7 +68,6 @@ jobs:
       - name: Configure persistent release signing when secrets are available
         id: signing
         continue-on-error: true
-        if: ${{ steps.signing.outcome == 'success' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
