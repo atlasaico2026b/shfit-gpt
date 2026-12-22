@@ -1,5 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
-# Installer package: com.atlas.shift.hse.mobile (1.1.4); avoid pipefail false positives in manifest verification
+# Installer package: com.atlas.shift.hse.mobile (1.1.4); manifest check accepts omitted false debuggable flag
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
@@ -66,18 +66,6 @@ jobs:
             --exclude='.github/' \
             --exclude='android/' \
             ./ android/app/src/main/assets/www/
-
-      - name: Package Android APK signing tools
-        run: |
-          tar -czf android-signing-tools.tar.gz -C "$ANDROID_HOME/build-tools" 35.0.0
-
-      - name: Upload Android APK signing tools
-        uses: actions/upload-artifact@v4
-        with:
-          name: ATLAS-Android-Signing-Tools-35.0.0
-          path: android-signing-tools.tar.gz
-          if-no-files-found: error
-          retention-days: 7
 
       - name: Configure persistent release signing when secrets are available
         id: signing
@@ -149,7 +137,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.mobile'|versionCode='6'|application-label:'ATLAS SHIFT HSE'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
-          grep -q 'android:debuggable.*0x0' manifest-tree.txt
+          if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
+            echo "::error::APK must not be debuggable"
+            exit 1
+          fi
           sha256sum "$APK"
 
       - name: Upload installable Android APK
