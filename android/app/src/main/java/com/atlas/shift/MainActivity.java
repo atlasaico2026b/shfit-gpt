@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.WindowInsets;
 import android.graphics.Color;
 import android.view.View;
 import android.webkit.WebChromeClient;
@@ -26,6 +28,25 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(10, 12, 17));
+
+        // Apps targeting SDK 35 draw edge-to-edge on Android 15+.
+        // Keep WebView content out from under the status/navigation bars and cutouts.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            webView.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safeInsets = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                );
+                view.setPadding(
+                    safeInsets.left,
+                    safeInsets.top,
+                    safeInsets.right,
+                    safeInsets.bottom
+                );
+                return insets;
+            });
+        } else {
+            webView.setFitsSystemWindows(true);
+        }
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
