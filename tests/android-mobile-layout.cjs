@@ -20,36 +20,38 @@ assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new s
 assert.match(gradle, /versionCode 8/);
 assert.ok(gradle.includes("versionName '1.2.0'"));
 
-assert.match(html, /design\\/android-mobile\\.css/, 'Android mobile stylesheet must be loaded');
-assert.match(mobileCss, /#dashboard\\.free-layout\\s*\\{/);
-assert.match(mobileCss, /#dashboard\\.free-layout\\s*>\\s*\\.widget\\s*\\{[\\s\\S]*?position:\\s*relative\\s*!important/);
-assert.match(mobileCss, /#dashboard\\.free-layout\\s*>\\s*\\.widget\\s*>\\s*\\.free-body\\s*\\{[\\s\\S]*?overflow:\\s*visible\\s*!important/);
-assert.match(mobileCss, /touch-action:\\s*pan-y/);
-assert.match(mobileCss, /\\.module-table-wrap\\s*\\{[\\s\\S]*?overflow-x:\\s*auto\\s*!important/);
-assert.match(mobileCss, /touch-action:\\s*pan-x\\s+pan-y/);
-assert.match(mobileCss, /\\.module-table\\s*\\{[\\s\\S]*?min-width:\\s*max\\(/);
-assert.match(mobileCss, /font-size:\\s*clamp\\(/);
+assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
+assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
+assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*\{[\s\S]*?position:\s*relative\s*!important/);
+assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*>\s*\.free-body\s*\{[\s\S]*?overflow:\s*visible\s*!important/);
+assert.match(mobileCss, /touch-action:\s*pan-y/);
+assert.match(mobileCss, /\.module-table-wrap\s*\{[\s\S]*?overflow-x:\s*auto\s*!important/);
+assert.match(mobileCss, /touch-action:\s*pan-x\s+pan-y/);
+assert.match(mobileCss, /\.module-table\s*\{[\s\S]*?min-width:\s*max\(/);
+assert.match(mobileCss, /font-size:\s*clamp\(/);
 
 assert.match(activity, /setOnApplyWindowInsetsListener/);
-assert.match(activity, /WindowInsets\\.Type\\.systemBars\\(\\)/);
-assert.match(activity, /view\\.setPadding\\(/);
-assert.match(app, /window\\.ATLAS_CURRENT_VIEW\\s*=\\s*view/);
-assert.match(modules, /window\\.ATLAS_CURRENT_VIEW\\s*\\|\\|/);
-assert.match(menuManager, /a\\.dataset\\.routeView\\s*=/);
+assert.match(activity, /WindowInsets\.Type\.systemBars\(\)/);
+assert.match(activity, /view\.setPadding\(/);
+assert.match(app, /window\.ATLAS_CURRENT_VIEW\s*=\s*view/);
+assert.match(modules, /window\.ATLAS_CURRENT_VIEW\s*\|\|/);
+assert.match(menuManager, /a\.dataset\.routeView\s*=/);
 
 const menuComment = app.indexOf('// Navigate the main menu inside the existing app shell');
-const handlerStart = app.indexOf("  document.addEventListener('click',event=>{\\n    const eventTarget", menuComment);
-const popstateStart = app.indexOf("  window.addEventListener('popstate',()=>renderRoute());", handlerStart);
+const handlerStart = app.indexOf("  document.addEventListener('click',event=>{\n    const eventTarget", menuComment);
+const popstateCode = "  window.addEventListener('popstate',()=>renderRoute());";
+const popstateStart = app.indexOf(popstateCode, handlerStart);
 assert.ok(menuComment >= 0 && handlerStart > menuComment && popstateStart > handlerStart, 'Android menu route controller and safe popstate handler must exist');
-const handlerSource = app.slice(handlerStart, popstateStart + "  window.addEventListener('popstate',()=>renderRoute());".length);
-assert.match(handlerSource, /history\\.pushState/);
-assert.match(handlerSource, /history\\.replaceState/);
-assert.match(handlerSource, /renderRoute\\(nextView\\)/);
-assert.doesNotMatch(handlerSource, /location\\.assign/, 'route changes must not reload the Android document');
-assert.match(handlerSource, /popstate',\\(\\)=>renderRoute\\(\\)/, 'back/forward navigation must read the URL, not treat PopStateEvent as a route');
+const handlerSource = app.slice(handlerStart, popstateStart + popstateCode.length);
+assert.match(handlerSource, /history\.pushState/);
+assert.match(handlerSource, /history\.replaceState/);
+assert.match(handlerSource, /renderRoute\(nextView\)/);
+assert.doesNotMatch(handlerSource, /location\.assign/, 'route changes must not reload the Android document');
+assert.match(handlerSource, /popstate',\(\)=>renderRoute\(\)/, 'back/forward navigation must read the URL, not treat PopStateEvent as a route');
 
 function runMenuClick({ routeView, href, failPushState = false }) {
   let clickHandler = null;
+  let popstateHandler = null;
   const calls = { pushed: [], replaced: [], rendered: [], assigned: 0, prevented: false, scrolled: 0 };
   const window = {
     location: { href: 'https://appassets.androidplatform.net/assets/www/index.html', origin: 'https://appassets.androidplatform.net' },
@@ -60,7 +62,9 @@ function runMenuClick({ routeView, href, failPushState = false }) {
       },
       replaceState(state, title, url) { calls.replaced.push({ state, url }); }
     },
-    locationAssign() { calls.assigned += 1; },
+    addEventListener(name, handler) {
+      if (name === 'popstate') popstateHandler = handler;
+    },
     scrollTo() { calls.scrolled += 1; }
   };
   window.location.assign = () => { calls.assigned += 1; };
@@ -84,6 +88,10 @@ function runMenuClick({ routeView, href, failPushState = false }) {
   assert.equal(calls.rendered.length, 1, 'requested menu is rendered exactly once');
   assert.equal(calls.assigned, 0, 'menu selection never forces a WebView reload');
   assert.equal(calls.scrolled, 1, 'navigation scrolls to the top');
+  assert.equal(typeof popstateHandler, 'function', 'back/forward listener is registered');
+  popstateHandler({ type: 'popstate' });
+  assert.equal(calls.rendered.length, 2, 'back/forward invokes route rendering');
+  assert.equal(calls.rendered[1], undefined, 'popstate passes no event object as a route name');
   return calls;
 }
 
@@ -108,5 +116,4 @@ const noHistory = runMenuClick({
 assert.equal(noHistory.replaced[0].state.atlasShiftView, 'stations');
 assert.equal(noHistory.rendered[0], 'stations');
 
-assert.match(app, /window\\.addEventListener\\('popstate',\\(\\)=>renderRoute\\(\\)\\)/);
-console.log('Android menu routing behavior checks passed (normal click, URL fallback, blocked pushState, and back/forward handler).');
+console.log('Android menu routing behavior checks passed (normal click, URL fallback, blocked pushState, and back/forward).');
