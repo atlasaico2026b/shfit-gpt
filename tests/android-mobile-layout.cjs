@@ -11,6 +11,11 @@ const html = read('index.html');
 const mobileCss = read('design/android-mobile.css');
 const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.java');
 const app = read('app.js');
+const gradle = read('android/app/build.gradle');
+
+assert.match(gradle, /applicationId 'com\\.atlas\\.shift\\.hse'/, 'side-by-side install package must not replace the previous debug app');
+assert.match(gradle, /versionCode 5/);
+assert.match(gradle, /versionName '1\\.1\\.3'/);
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 
