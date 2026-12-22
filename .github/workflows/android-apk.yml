@@ -66,6 +66,18 @@ jobs:
             --exclude='android/' \
             ./ android/app/src/main/assets/www/
 
+      - name: Package Android APK signing tools
+        run: |
+          tar -czf android-signing-tools.tar.gz -C "$ANDROID_HOME/build-tools" 35.0.0
+
+      - name: Upload Android APK signing tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-Android-Signing-Tools-35.0.0
+          path: android-signing-tools.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Configure persistent release signing when secrets are available
         id: signing
         continue-on-error: true
