@@ -85,10 +85,10 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleDebug
 
-      - name: Build signed release APK for distribution
+      - name: Build signed release APK and Google Play AAB
         if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         working-directory: android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease
 
       - name: Remove temporary private keystore from workspace
         if: ${{ always() }}
@@ -106,7 +106,16 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Release
+          name: ATLAS-SHIFT-HSE-Android-Release-APK
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload signed Google Play Android App Bundle
+        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-HSE-Google-Play-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90

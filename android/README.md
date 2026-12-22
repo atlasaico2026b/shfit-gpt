@@ -14,7 +14,7 @@ Native Android wrapper for the offline-first ATLAS SHIFT HSE application.
 
 ## Build outputs
 
-The workflow always builds a debug APK for device testing. A marketplace distribution APK is built and signed only after the four private signing secrets below are configured in GitHub Actions.
+The workflow always builds a debug APK for device testing. A signed marketplace APK and a signed Android App Bundle (AAB) for Google Play are built only after the four private signing secrets below are configured in GitHub Actions.
 
 ## One-time release signing setup
 
@@ -41,6 +41,6 @@ gh secret set ANDROID_KEY_PASSWORD --body $env:ANDROID_KEY_PASSWORD
 Remove-Item Env:ANDROID_KEYSTORE_BASE64,Env:ANDROID_KEYSTORE_PASSWORD,Env:ANDROID_KEY_ALIAS,Env:ANDROID_KEY_PASSWORD
 ```
 
-After adding the secrets, run **Build ATLAS SHIFT HSE Android** with `workflow_dispatch` or push a change to the `android-apk` branch. Download the `ATLAS-SHIFT-HSE-Android-Release` artifact. The exact same keystore must be preserved and reused for every future update.
+After adding the secrets, run **Build ATLAS SHIFT HSE Android** with `workflow_dispatch` or push a change to the `android-apk` branch. Download `ATLAS-SHIFT-HSE-Android-Release-APK` for stores that accept APK files, or `ATLAS-SHIFT-HSE-Google-Play-AAB` for Google Play. The exact same keystore must be preserved and reused for every future update.
 
 The generated certificate is a self-signed Android application-signing certificate. It establishes signing identity and package-update continuity; it is not a government-issued identity certificate or a guarantee of marketplace approval. Google Play may require an Android App Bundle (AAB) and Play App Signing during publication.
