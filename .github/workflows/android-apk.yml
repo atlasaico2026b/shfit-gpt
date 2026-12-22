@@ -134,27 +134,35 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift'|application-label:'ATLAS SHIFT HSE'"
           sha256sum "$APK"
 
-      - name: Build installable debug APK when release signing is not configured
+      - name: Build unsigned release APK and Google Play AAB when release signing is not configured
         if: ${{ steps.signing.outcome != 'success' }}
+        env:
+          ANDROID_ALLOW_UNSIGNED_RELEASE: 'true'
         working-directory: android
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleRelease bundleRelease
 
-      - name: Verify debug APK signature and package
+      - name: Verify unsigned release APK package
         if: ${{ steps.signing.outcome != 'success' }}
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift'|application-label:'ATLAS SHIFT HSE'"
-          sha256sum "$APK"
+          test -s "$AAB"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          unzip -t "$APK" >/dev/null
+          unzip -t "$AAB" >/dev/null
+          sha256sum "$APK" "$AAB"
 
-      - name: Upload installable debug APK
+      - name: Upload unsigned release APK and AAB
         if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ATLAS-SHIFT-HSE-Android-Unsigned-Release
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
 

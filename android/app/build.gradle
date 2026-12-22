@@ -11,8 +11,9 @@ def releaseSigningEnabled = [
     'ANDROID_KEY_PASSWORD'
 ].every { System.getenv(it)?.trim() }
 def requestedReleaseTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+def allowUnsignedRelease = System.getenv('ANDROID_ALLOW_UNSIGNED_RELEASE') == 'true'
 
-if (requestedReleaseTask && !releaseSigningEnabled) {
+if (requestedReleaseTask && !releaseSigningEnabled && !allowUnsignedRelease) {
     throw new GradleException("Release signing is mandatory. Configure the four ANDROID_KEYSTORE_* GitHub Actions secrets.")
 }
 
