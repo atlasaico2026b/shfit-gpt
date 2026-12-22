@@ -81,7 +81,7 @@ jobs:
           done
           python3 - <<'PY'
           import base64, os
-          value = os.environ["ANDROID_KEYSTORE_BASE64"].lstrip("\\ufeff")
+          value = os.environ["ANDROID_KEYSTORE_BASE64"].lstrip(chr(0xfeff))
           value = "".join(value.split())
           try:
               decoded = base64.b64decode(value, validate=True)
