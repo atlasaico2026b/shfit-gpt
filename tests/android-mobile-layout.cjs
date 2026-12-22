@@ -10,6 +10,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
 const mobileCss = read('design/android-mobile.css');
 const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.java');
+const app = read('app.js');
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 
