@@ -79,7 +79,20 @@ jobs:
               exit 1
             fi
           done
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.p12
+          python3 - <<'PY'
+          import base64, os
+          value = os.environ["ANDROID_KEYSTORE_BASE64"].lstrip("\\ufeff")
+          value = "".join(value.split())
+          try:
+              decoded = base64.b64decode(value, validate=True)
+          except Exception as exc:
+              raise SystemExit(f"Invalid ANDROID_KEYSTORE_BASE64 secret: {exc}")
+          if not decoded:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 decoded to an empty keystore")
+          with open("android/app/release-key.p12", "wb") as output:
+              output.write(decoded)
+          print(f"Decoded release keystore ({len(decoded)} bytes)")
+          PY
           keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           {
             echo "ANDROID_KEYSTORE_FILE=release-key.p12"
