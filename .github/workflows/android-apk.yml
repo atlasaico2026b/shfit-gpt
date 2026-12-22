@@ -120,7 +120,7 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|application-label:'ATLAS SHIFT HSE'"
           sha256sum "$APK"
 
       - name: Build installable Android APK when release signing is not configured
@@ -186,5 +186,5 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --title "ATLAS SHIFT HSE 1.2.0" --notes "Android release. Package: com.atlas.shift. Built from branch android-apk." --repo "$GITHUB_REPOSITORY"
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --title "ATLAS SHIFT HSE 1.2.0" --notes "Android release. Package: com.atlas.shift.hse.android. Built from branch android-apk." --repo "$GITHUB_REPOSITORY"
           fi
