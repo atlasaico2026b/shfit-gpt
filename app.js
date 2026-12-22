@@ -1107,6 +1107,13 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     if(destination.origin!==window.location.origin)return;
     const nextView=destination.searchParams.get('view')||'dashboard';
     event.preventDefault();
+    // Android WebView's appassets origin uses a real document navigation for menu routes.
+    // This lets the WebViewAssetLoader serve index.html with the requested ?view= value,
+    // avoiding a blank/stale dashboard when history state is not reflected by the embedded shell.
+    if(window.location.hostname==='appassets.androidplatform.net'){
+      window.location.assign(destination.href);
+      return;
+    }
     try{
       window.history.pushState({atlasShiftView:nextView},'',destination.pathname+destination.search+destination.hash);
       renderRoute(nextView);
