@@ -1,0 +1,29 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+const html = read('index.html');
+const mobileCss = read('design/android-mobile.css');
+const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.java');
+
+assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
+
+assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
+assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*\{[\s\S]*?position:\s*relative\s*!important/);
+assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*>\s*\.free-body\s*\{[\s\S]*?overflow:\s*visible\s*!important/);
+assert.match(mobileCss, /touch-action:\s*pan-y/);
+assert.match(mobileCss, /\.module-table-wrap\s*\{[\s\S]*?overflow-x:\s*auto\s*!important/);
+assert.match(mobileCss, /touch-action:\s*pan-x\s+pan-y/);
+assert.match(mobileCss, /\.module-table\s*\{[\s\S]*?min-width:\s*max\(/);
+assert.match(mobileCss, /font-size:\s*clamp\(/);
+
+assert.match(activity, /setOnApplyWindowInsetsListener/);
+assert.match(activity, /WindowInsets\.Type\.systemBars\(\)/);
+assert.match(activity, /view\.setPadding\(/);
+
+console.log('Android mobile layout static checks passed.');
