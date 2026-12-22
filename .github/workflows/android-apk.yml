@@ -59,21 +59,22 @@ jobs:
             --exclude='android/' \
             ./ android/app/src/main/assets/www/
 
-      - name: Configure private Android release signing
+      - name: Require and configure persistent release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "Release signing secrets are not configured; signed release build will be skipped."
-            exit 0
-          fi
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name. Configure all four signing secrets before building the release APK."
+              exit 1
+            fi
+          done
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.p12
+          keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           {
             echo "ANDROID_KEYSTORE_FILE=release-key.p12"
             echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
@@ -81,29 +82,24 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Build debug APK for device testing
-        working-directory: android
-        run: gradle --no-daemon assembleDebug
-
       - name: Build signed release APK and Google Play AAB
-        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         working-directory: android
         run: gradle --no-daemon assembleRelease bundleRelease
+
+      - name: Verify release APK signature and package
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift'|application-label:'ATLAS SHIFT HSE'"
+          sha256sum "$APK"
 
       - name: Remove temporary private keystore from workspace
         if: ${{ always() }}
         run: rm -f android/app/release-key.p12
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ATLAS-SHIFT-HSE-Android-Debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Upload signed release APK
-        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: ATLAS-SHIFT-HSE-Android-Release-APK
@@ -112,7 +108,6 @@ jobs:
           retention-days: 90
 
       - name: Upload signed Google Play Android App Bundle
-        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: ATLAS-SHIFT-HSE-Google-Play-AAB
