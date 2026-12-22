@@ -27,4 +27,7 @@ assert.match(activity, /setOnApplyWindowInsetsListener/);
 assert.match(activity, /WindowInsets\.Type\.systemBars\(\)/);
 assert.match(activity, /view\.setPadding\(/);
 
+assert.match(app, /appassets\\.androidplatform\\.net/, 'Android WebView route fallback must be enabled');
+assert.match(app, /window\\.location\\.assign\\(destination\\.href\\)/, 'Android menu must navigate using the selected view URL');
+
 console.log('Android mobile layout static checks passed.');
