@@ -96,9 +96,9 @@ jobs:
               output.write(decoded)
           print(f"Decoded release keystore ({len(decoded)} bytes)")
           PY
-          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\\r\\n')"
-          KEY_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\\r\\n')"
-          KEY_PASSWORD="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\\r\\n')"
+          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          KEY_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')"
+          KEY_PASSWORD="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')"
           keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
           {
             echo "ANDROID_KEYSTORE_FILE=release-key.p12"
