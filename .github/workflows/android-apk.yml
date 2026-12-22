@@ -93,12 +93,15 @@ jobs:
               output.write(decoded)
           print(f"Decoded release keystore ({len(decoded)} bytes)")
           PY
-          keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\\r\\n')"
+          KEY_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\\r\\n')"
+          KEY_PASSWORD="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\\r\\n')"
+          keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
           {
             echo "ANDROID_KEYSTORE_FILE=release-key.p12"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
       - name: Build signed release APK and Google Play AAB
