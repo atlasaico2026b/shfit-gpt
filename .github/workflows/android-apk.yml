@@ -1,4 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
+# Current installer package: com.atlas.shift.hse.mobile (1.1.4)
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
