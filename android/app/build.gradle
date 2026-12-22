@@ -1,4 +1,5 @@
 // Android wrapper build configuration for ATLAS SHIFT HSE.
+// Release signing is validated by the android-apk workflow before packaging.
 plugins {
     id 'com.android.application'
 }
