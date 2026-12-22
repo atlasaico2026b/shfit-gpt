@@ -23,11 +23,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.atlas.shift.hse'
+        applicationId 'com.atlas.shift.hse.mobile'
         minSdk 23
         targetSdk 35
-        versionCode 5
-        versionName '1.1.3'
+        versionCode 6
+        versionName '1.1.4'
     }
 
     if (releaseSigningEnabled) {
@@ -44,7 +44,8 @@ android {
 
     buildTypes {
         debug {
-            // Debug build is intentionally not published.
+            // Use the debug task pipeline, but produce a non-debuggable install package.
+            debuggable false
         }
         release {
             minifyEnabled false

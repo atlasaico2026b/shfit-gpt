@@ -13,9 +13,9 @@ const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.ja
 const app = read('app.js');
 const gradle = read('android/app/build.gradle');
 
-assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse'"), 'side-by-side install package must not replace the previous debug app');
-assert.match(gradle, /versionCode 5/);
-assert.ok(gradle.includes("versionName '1.1.3'"));
+assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.mobile'"), 'fresh package ID avoids installer conflicts with prior attempts');
+assert.match(gradle, /versionCode 6/);
+assert.ok(gradle.includes("versionName '1.1.4'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 
