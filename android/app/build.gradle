@@ -9,8 +9,9 @@ def releaseSigningEnabled = [
     'ANDROID_KEY_ALIAS',
     'ANDROID_KEY_PASSWORD'
 ].every { System.getenv(it)?.trim() }
+def requestedReleaseTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 
-if (!releaseSigningEnabled) {
+if (requestedReleaseTask && !releaseSigningEnabled) {
     throw new GradleException("Release signing is mandatory. Configure the four ANDROID_KEYSTORE_* GitHub Actions secrets.")
 }
 
@@ -26,13 +27,15 @@ android {
         versionName '1.1.1'
     }
 
-    signingConfigs {
-        release {
-            storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
-            storeType 'PKCS12'
-            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('ANDROID_KEY_ALIAS')
-            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+    if (releaseSigningEnabled) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
+                storeType 'PKCS12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
         }
     }
 
@@ -42,7 +45,9 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (releaseSigningEnabled) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
