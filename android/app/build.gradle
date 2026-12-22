@@ -23,11 +23,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.atlas.shift.hse'
+        applicationId 'com.atlas.shift.hse.android'
         minSdk 23
         targetSdk 35
-        versionCode 7
-        versionName '1.1.5'
+        versionCode 8
+        versionName '1.2.0'
     }
 
     if (releaseSigningEnabled) {
