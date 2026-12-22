@@ -20,7 +20,7 @@ on:
       - '*.css'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -166,3 +166,18 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish signed Android APK and AAB to GitHub Releases
+        if: ${{ steps.signing.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: android-v1.1.1
+          APK_FILE: android/app/build/outputs/apk/release/app-release.apk
+          AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --title "ATLAS SHIFT HSE 1.1.1" --notes "Android release. Package: com.atlas.shift. Built from branch android-apk." --repo "$GITHUB_REPOSITORY"
+          fi
