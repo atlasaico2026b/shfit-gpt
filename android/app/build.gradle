@@ -1,5 +1,6 @@
 // Android wrapper build configuration for ATLAS SHIFT HSE.
 // Release signing is validated by the android-apk workflow before packaging.
+// This branch supports unsigned release outputs for offline private-key signing.
 plugins {
     id 'com.android.application'
 }
