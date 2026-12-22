@@ -94,6 +94,8 @@
       a.className = 'app-menu-item';
       a.href = item.href;
       a.dataset.menuId = item.id;
+      try { a.dataset.routeView = item.target || new URL(item.href, window.location.href).searchParams.get('view') || 'dashboard'; }
+      catch (_) { a.dataset.routeView = item.target || item.id || 'dashboard'; }
       if (item.fixed) a.dataset.dragLocked = '';
       const icon = document.createElement('span');
       icon.className = 'nav-ico';
