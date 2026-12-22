@@ -13,9 +13,18 @@ const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.ja
 const app = read('app.js');
 const gradle = read('android/app/build.gradle');
 
-assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.mobile'"), 'fresh package ID avoids installer conflicts with prior attempts');
-assert.match(gradle, /versionCode 6/);
-assert.ok(gradle.includes("versionName '1.1.4'"));
+assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse'"), 'fixed installer identity must remain stable for future signed updates');
+assert.match(gradle, /versionCode 7/);
+assert.ok(gradle.includes("versionName '1.1.5'"));
+
+const menuRouteStart = app.indexOf("  document.addEventListener('click',event=>{\\n    const link=event.target.closest('a.app-menu-item');");
+const menuRouteEnd = app.indexOf("  window.addEventListener('popstate',renderRoute);", menuRouteStart);
+assert.ok(menuRouteStart >= 0 && menuRouteEnd > menuRouteStart, 'main menu route handler must exist');
+const menuRouteHandler = app.slice(menuRouteStart, menuRouteEnd);
+assert.match(menuRouteHandler, /history\\.pushState/);
+assert.match(menuRouteHandler, /renderRoute\\(nextView\\)/);
+assert.doesNotMatch(menuRouteHandler, /appassets\\.androidplatform\\.net/, 'Android menus must not force a full document reload');
+assert.match(read('sw.js'), /atlas-shift-v201-restore-spa-menu-routing/);
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 

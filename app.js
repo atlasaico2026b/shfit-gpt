@@ -1098,6 +1098,9 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     }
   });
   // Navigate the main menu inside the existing app shell so query routes update reliably.
+  // Keep the original single-page route flow used by the first working Android build.
+  // WebViewAssetLoader serves the local document; changing its URL with pushState and
+  // immediately rendering the requested view avoids a full reload back to the dashboard.
   document.addEventListener('click',event=>{
     const link=event.target.closest('a.app-menu-item');
     if(!link||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -1107,13 +1110,6 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     if(destination.origin!==window.location.origin)return;
     const nextView=destination.searchParams.get('view')||'dashboard';
     event.preventDefault();
-    // Android WebView's appassets origin uses a real document navigation for menu routes.
-    // This lets the WebViewAssetLoader serve index.html with the requested ?view= value,
-    // avoiding a blank/stale dashboard when history state is not reflected by the embedded shell.
-    if(window.location.hostname==='appassets.androidplatform.net'){
-      window.location.assign(destination.href);
-      return;
-    }
     try{
       window.history.pushState({atlasShiftView:nextView},'',destination.pathname+destination.search+destination.hash);
       renderRoute(nextView);

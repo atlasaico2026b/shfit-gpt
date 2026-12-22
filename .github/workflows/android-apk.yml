@@ -1,5 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
-# Installer package: com.atlas.shift.hse.mobile (1.1.4); manifest check accepts omitted false debuggable flag
+# Installer package: com.atlas.shift.hse (1.1.4); manifest check accepts omitted false debuggable flag
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
@@ -135,7 +135,7 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.mobile'|versionCode='6'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse'|versionCode='7'|application-label:'ATLAS SHIFT HSE'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
           if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
             echo "::error::APK must not be debuggable"
@@ -147,7 +147,7 @@ jobs:
         if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Install-1.1.4
+          name: ATLAS-SHIFT-HSE-Android-Install-1.1.5
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
@@ -178,7 +178,7 @@ jobs:
         if: ${{ steps.signing.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: android-v1.1.1
+          RELEASE_TAG: android-v1.1.5
           APK_FILE: android/app/build/outputs/apk/release/app-release.apk
           AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
         run: |
@@ -186,5 +186,5 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --title "ATLAS SHIFT HSE 1.1.1" --notes "Android release. Package: com.atlas.shift. Built from branch android-apk." --repo "$GITHUB_REPOSITORY"
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --title "ATLAS SHIFT HSE 1.1.5" --notes "Android release. Package: com.atlas.shift. Built from branch android-apk." --repo "$GITHUB_REPOSITORY"
           fi
