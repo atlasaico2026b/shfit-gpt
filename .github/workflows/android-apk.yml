@@ -1,4 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
+# Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
   workflow_dispatch:
