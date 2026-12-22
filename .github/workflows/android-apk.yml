@@ -1,5 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
-# Current installer package: com.atlas.shift.hse.mobile (1.1.4)
+# Installer package: com.atlas.shift.hse.mobile (1.1.4); avoid pipefail false positives in manifest verification
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
@@ -148,7 +148,8 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.mobile'|versionCode='6'|application-label:'ATLAS SHIFT HSE'"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'debuggable.*0x0'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
+          grep -q 'android:debuggable.*0x0' manifest-tree.txt
           sha256sum "$APK"
 
       - name: Upload installable Android APK
