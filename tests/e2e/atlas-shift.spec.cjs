@@ -201,12 +201,11 @@ test.describe('ATLAS SHIFT HSE — offline mode', () => {
 
     // 1) Online first visit — let the service worker install + precache the shell.
     await page.goto('/index.html');
-    await page.waitForFunction(() =>
-      navigator.serviceWorker && !!navigator.serviceWorker.controller
-        || (async () => {
-          const reg = await navigator.serviceWorker.getRegistration();
-          return !!(reg && reg.active);
-        })(), undefined, { timeout: 30_000 });
+    await page.waitForFunction(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const reg = await navigator.serviceWorker.getRegistration('./sw.js');
+      return !!(reg && reg.active);
+    }, undefined, { timeout: 30_000 });
 
     // Seed data so offline has something to show.
     await page.evaluate(() => {
