@@ -42,7 +42,7 @@ jobs:
           node-version: '22'
 
       - name: Install test dependencies
-        run: npm ci
+        run: npm install playwright@1.65.1 --no-save
 
       - name: Run routing regression tests (Node, no browser)
         run: |
