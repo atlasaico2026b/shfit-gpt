@@ -9,16 +9,26 @@ import android.view.WindowInsets;
 import android.graphics.Color;
 import android.view.View;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Button;
 
 import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private android.webkit.ValueCallback<Uri[]> fileChooserCallback;
+    private WebViewAssetLoader assetLoader;
+    private View errorSurface;
     private static final int FILE_CHOOSER_REQUEST = 4107;
+    private static final String APP_URL =
+        "https://appassets.androidplatform.net/assets/www/index.html";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,16 +67,38 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
+        // Keep the back/forward in-app history so popstate routes work correctly.
+        settings.setSupportZoom(false);
 
-        WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+        assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(
-                    WebView view, android.webkit.WebResourceRequest request) {
+            public WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            // A failed asset load must never leave a silent white screen: surface it
+            // with a recoverable "reload" button instead of crashing or going blank.
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    showErrorSurface();
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                // Only allow the embedded app origin; anything else is dropped.
+                if ("appassets.androidplatform.net".equals(uri.getHost())) {
+                    return false;
+                }
+                return true;
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -92,9 +124,66 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        setContentView(webView);
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+        FrameLayout root = new FrameLayout(this);
+        root.addView(webView, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        errorSurface = buildErrorSurface(root);
+        setContentView(root);
+
+        webView.loadUrl(APP_URL);
+    }
+
+    private View buildErrorSurface(FrameLayout root) {
+        android.widget.LinearLayout surface = new android.widget.LinearLayout(this);
+        surface.setOrientation(android.widget.LinearLayout.VERTICAL);
+        surface.setGravity(android.view.Gravity.CENTER);
+        int pad = dp(24);
+        surface.setPadding(pad, pad, pad, pad);
+        surface.setBackgroundColor(Color.rgb(10, 12, 17));
+        surface.setVisibility(View.GONE);
+
+        TextView title = new TextView(this);
+        title.setText("برنامه نمی‌تواند بارگذاری شود");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(18f);
+        title.setGravity(android.view.Gravity.CENTER);
+
+        TextView body = new TextView(this);
+        body.setText("برای ادامه، اتصال اینترنت لازم است. بعد از وصل‌شدن، دوباره تلاش کنید. " +
+            "داده‌های محلی شما پاک نشده است.");
+        body.setTextColor(Color.argb(180, 255, 255, 255));
+        body.setTextSize(13f);
+        body.setGravity(android.view.Gravity.CENTER);
+
+        Button retry = new Button(this);
+        retry.setText("تلاش دوباره");
+        retry.setOnClickListener(v -> {
+            surface.setVisibility(View.GONE);
+            webView.loadUrl(APP_URL);
+        });
+
+        surface.addView(title);
+        int bodyMarginTop = dp(12);
+        body.setPadding(0, bodyMarginTop, 0, 0);
+        surface.addView(body);
+        int retryMarginTop = dp(18);
+        surface.addView(retry);
+
+        root.addView(surface, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        return surface;
+    }
+
+    private void showErrorSurface() {
+        if (errorSurface != null) {
+            errorSurface.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     @Override
@@ -117,5 +206,27 @@ public class MainActivity extends Activity {
         } else {
             super.onBackPressed();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Detach the WebView before the Activity is destroyed: leaving it attached
+        // while the process is torn down is a classic source of crashes and a
+        // leaked native buffer. It also guarantees a clean native teardown.
+        if (webView != null) {
+            View parent = (View) webView.getParent();
+            if (parent != null) {
+                parent.removeView(webView);
+            }
+            if (assetLoader != null) {
+                assetLoader.destroy();
+                assetLoader = null;
+            }
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }

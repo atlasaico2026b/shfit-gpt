@@ -117,3 +117,16 @@ assert.equal(noHistory.replaced[0].state.atlasShiftView, 'stations');
 assert.equal(noHistory.rendered[0], 'stations');
 
 console.log('Android menu routing behavior checks passed (normal click, URL fallback, blocked pushState, and back/forward).');
+
+// ── Offline cache integrity: every asset index.html loads is precached ────────
+// A missing pre-cache entry means a 404 and broken mobile layout offline.
+const sw = read('sw.js');
+assert.ok(sw.includes("'./design/android-mobile.css'"), 'SW precaches android-mobile.css (mobile layout)');
+assert.ok(sw.includes("'./design/free-layout.js'"), 'SW precaches free-layout.js (widget dock reorder)');
+
+// ── WebView lifecycle and error recovery ─────────────────────────────────────
+assert.match(activity, /onReceivedError/, 'WebView surfaces main-frame errors (no silent white screen)');
+assert.match(activity, /showErrorSurface/, 'WebView shows a recoverable error surface with a retry button');
+assert.match(activity, /webView\.destroy\(\)/, 'WebView is destroyed in Activity onDestroy (no leaked native buffer)');
+assert.match(activity, /assetLoader\.destroy\(\)/, 'WebViewAssetLoader is torn down with the Activity');
+

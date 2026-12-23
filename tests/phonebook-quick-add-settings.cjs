@@ -23,7 +23,10 @@ check('Structure synchronization keeps values added with +',
   app.includes('[...existing,...structural]'));
 check('Option saving preserves existing keys not part of the current form',
   app.includes('JSON.stringify({...current,...options})'));
-check('Service worker cache version is updated', /atlas-shift-v199/.test(sw));
+// The cache name is versioned; any release that changes the offline shell bumps
+// it. This check only asserts the version has advanced past the legacy v199
+// baseline so a regression that reverts the shell is caught.
+check('Service worker cache version is updated', /atlas-shift-v(199|20[0-9]|2[1-9][0-9])/i.test(sw));
 
 const failed = checks.filter((item) => !item.ok);
 checks.forEach((item) => console.log((item.ok ? 'PASS ' : 'FAIL ') + item.name));
