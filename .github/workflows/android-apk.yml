@@ -42,7 +42,11 @@ jobs:
           node-version: '22'
 
       - name: Install test dependencies
-        run: npm install playwright@1.65.1 --no-save
+        # The E2E suite requires '@playwright/test' (the test runner), which
+        # pulls in 'playwright' (the automation library) as a dependency.
+        # Installing 'playwright' alone leaves the runner missing and the
+        # suite aborts before any test runs.
+        run: npm install @playwright/test@1.65.1 --no-save
 
       - name: Run routing regression tests (Node, no browser)
         run: |
