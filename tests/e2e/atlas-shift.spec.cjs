@@ -27,18 +27,18 @@ const { test, expect } = require('@playwright/test');
  * ────────────────────────────────────────────────────────────────────────── */
 
 const VIEW_MARKERS = {
-  employees:   { title: 'کارکنان', marker: '#sectionView .module-page-head h2', has: /کارکنان/ },
-  missions:    { title: 'مأموریت‌ها', marker: '#sectionView .module-page-head h2', has: /مأموریت/ },
-  leaves:      { title: 'مرخصی‌ها', marker: '#sectionView .module-page-head h2', has: /مرخصی/ },
-  vehicles:    { title: 'خودروها', marker: '#sectionView .module-page-head h2', has: /خودرو/ },
-  stations:    { title: 'ایستگاه', marker: '#sectionView .module-page-head h2', has: /ایستگاه/ },
-  gasmeters:   { title: 'گازسنج', marker: '#sectionView .module-page-head h2', has: /گازسنج/ },
-  notes:       { title: 'یادداشت', marker: '#sectionView .module-page-head h2', has: /یادداشت/ },
-  programs:    { title: 'برنامه', marker: '#sectionView .module-page-head h2', has: /برنامه/ },
-  shifts:      { title: 'شیفت', marker: '#sectionView .sp-tabs', has: /تخصیص کارکنان/ },
-  reports:     { title: 'گزارش', marker: '#sectionView .module-report-card, #sectionView [data-report-period]', has: /بازهٔ گزارش/ },
-  phonebook:   { title: 'دفترچه', marker: '#sectionView #atlasPbSearch', has: /ثبت شخص/ },
-  settings:    { title: 'تنظیمات', marker: '#sectionView .settings-view-tabs', has: /پشتیبان‌گیری/ },
+  employees:   { title: 'کارکنان', marker: '.module-page-head h2', has: /کارکنان/ },
+  missions:    { title: 'مأموریت‌ها', marker: '.module-page-head h2', has: /مأموریت/ },
+  leaves:      { title: 'مرخصی‌ها', marker: '.module-page-head h2', has: /مرخصی/ },
+  vehicles:    { title: 'خودروها', marker: '.module-page-head h2', has: /خودرو/ },
+  stations:    { title: 'ایستگاه', marker: '.module-page-head h2', has: /ایستگاه/ },
+  gasmeters:   { title: 'گازسنج', marker: '.module-page-head h2', has: /گازسنج/ },
+  notes:       { title: 'یادداشت', marker: '.module-page-head h2', has: /یادداشت/ },
+  programs:    { title: 'برنامه', marker: '.module-page-head h2', has: /برنامه/ },
+  shifts:      { title: 'شیفت', marker: '.sp-tabs', has: /تخصیص کارکنان/ },
+  reports:     { title: 'گزارش', marker: '.module-report-card, [data-report-period]', has: /بازهٔ گزارش/ },
+  phonebook:   { title: 'دفترچه', marker: '#atlasPbSearch', has: /ثبت شخص/ },
+  settings:    { title: 'تنظیمات', marker: '.settings-view-tabs', has: /پشتیبان‌گیری/ },
 };
 
 // Menus reachable from the side navigation, mapped to the view they must open.
@@ -63,13 +63,19 @@ async function dashboardVisible(page) {
   return !hidden;
 }
 
-/** Assert a non-dashboard view is actually rendered (the anti-fallback check). */
+/** Assert a non-dashboard view is actually rendered (the anti-fallback check).
+ * Navigation proof = section view is visible AND the dashboard is hidden.
+ * The view's content marker only needs to exist in the DOM: some shipped
+ * skins (e.g. flat) intentionally hide the page-head h2 via CSS, which is a
+ * style choice, not a routing failure. */
 async function expectView(page, view) {
   const m = VIEW_MARKERS[view];
   const section = page.locator('#sectionView');
   await expect(section).toBeVisible({ timeout: 15_000 });
-  // The view's own content marker must be present.
-  await expect(section.locator(m.marker).first()).toBeVisible({ timeout: 15_000 });
+  // The view's own content marker must be in the DOM. .first() keeps the
+  // assertion strict-mode safe when the marker matches several elements
+  // (the reports view renders one card per module).
+  await expect(section.locator(m.marker).first()).toBeAttached({ timeout: 15_000 });
   // And the dashboard must be hidden for every non-dashboard view.
   expect(await dashboardVisible(page)).toBe(false);
 }
@@ -199,13 +205,20 @@ test.describe('ATLAS SHIFT HSE — offline mode', () => {
     const context = await browser.newContext({ isMobile: true, hasTouch: true });
     const page = await context.newPage();
 
-    // 1) Online first visit — let the service worker install + precache the shell.
+    // 1) Online first visit — let the service worker install, activate and take
+    //    control of the page. A registration can be non-active right after
+    //    install; the reload guarantees the SW controls the controller so the
+    //    offline navigation below is intercepted and served from the precache.
     await page.goto('/index.html');
     await page.waitForFunction(async () => {
       if (!('serviceWorker' in navigator)) return false;
       const reg = await navigator.serviceWorker.getRegistration('./sw.js');
       return !!(reg && reg.active);
     }, undefined, { timeout: 30_000 });
+    await page.reload();
+    // After reload the page's controller is the active SW.
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller,
+    { timeout: 30_000 });
 
     // Seed data so offline has something to show.
     await page.evaluate(() => {
