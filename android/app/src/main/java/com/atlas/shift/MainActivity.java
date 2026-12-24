@@ -220,7 +220,8 @@ public class MainActivity extends Activity {
                 ((ViewGroup) parent).removeView(webView);
             }
             if (assetLoader != null) {
-                assetLoader.close();
+                // WebViewAssetLoader exposes no teardown method; dropping the
+                // reference (with the Activity) is its full lifecycle.
                 assetLoader = null;
             }
             webView.stopLoading();
