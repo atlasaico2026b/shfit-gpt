@@ -108,6 +108,17 @@
       fragment.appendChild(a);
     });
     nav.replaceChildren(fragment);
+    // app.js resolves a cold-start ?view= route before this deferred menu
+    // renderer runs. Re-apply the active route after replacing the nav DOM.
+    const currentView = window.ATLAS_CURRENT_VIEW ||
+      new URLSearchParams(window.location.search).get('view') || 'dashboard';
+    nav.querySelectorAll('a.app-menu-item').forEach(function (link) {
+      const target = link.dataset.routeView || 'dashboard';
+      const active = target === currentView;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
     attachNavDrag(nav);
   }
 
