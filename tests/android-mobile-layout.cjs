@@ -128,5 +128,5 @@ assert.ok(sw.includes("'./design/free-layout.js'"), 'SW precaches free-layout.js
 assert.match(activity, /onReceivedError/, 'WebView surfaces main-frame errors (no silent white screen)');
 assert.match(activity, /showErrorSurface/, 'WebView shows a recoverable error surface with a retry button');
 assert.match(activity, /webView\.destroy\(\)/, 'WebView is destroyed in Activity onDestroy (no leaked native buffer)');
-assert.match(activity, /assetLoader\.destroy\(\)/, 'WebViewAssetLoader is torn down with the Activity');
+assert.match(activity, /assetLoader\.close\(\)/, 'WebViewAssetLoader is closed with the Activity');
 

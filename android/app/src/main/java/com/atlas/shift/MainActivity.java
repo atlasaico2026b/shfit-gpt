@@ -8,6 +8,7 @@ import android.os.Build;
 import android.view.WindowInsets;
 import android.graphics.Color;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -215,11 +216,11 @@ public class MainActivity extends Activity {
         // leaked native buffer. It also guarantees a clean native teardown.
         if (webView != null) {
             View parent = (View) webView.getParent();
-            if (parent != null) {
-                parent.removeView(webView);
+            if (parent instanceof ViewGroup) {
+                ((ViewGroup) parent).removeView(webView);
             }
             if (assetLoader != null) {
-                assetLoader.destroy();
+                assetLoader.close();
                 assetLoader = null;
             }
             webView.stopLoading();
