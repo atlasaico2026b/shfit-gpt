@@ -1111,7 +1111,9 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
   document.addEventListener('click',event=>{
     const eventTarget=event.target&&event.target.nodeType===1?event.target:(event.target&&event.target.parentElement);
     const link=eventTarget&&typeof eventTarget.closest==='function'?eventTarget.closest('a.app-menu-item'):null;
-    if(!link||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    // Android WebView can synthesize a primary click without a numeric button value.
+    // Reject only an explicit non-primary mouse button; keep touch/keyboard activation routable.
+    if(!link||(typeof event.button==='number'&&event.button>0)||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     if(link.target&&link.target!=='_self')return;
     let destination;
     try{destination=new URL(link.href||link.getAttribute('href'),window.location.href)}catch(e){return}

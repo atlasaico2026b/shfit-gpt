@@ -27,18 +27,18 @@ const { test, expect } = require('@playwright/test');
  * ────────────────────────────────────────────────────────────────────────── */
 
 const VIEW_MARKERS = {
-  employees:   { title: 'کارکنان', marker: '.module-page-head h2', has: /کارکنان/ },
-  missions:    { title: 'مأموریت‌ها', marker: '.module-page-head h2', has: /مأموریت/ },
-  leaves:      { title: 'مرخصی‌ها', marker: '.module-page-head h2', has: /مرخصی/ },
-  vehicles:    { title: 'خودروها', marker: '.module-page-head h2', has: /خودرو/ },
-  stations:    { title: 'ایستگاه', marker: '.module-page-head h2', has: /ایستگاه/ },
-  gasmeters:   { title: 'گازسنج', marker: '.module-page-head h2', has: /گازسنج/ },
-  notes:       { title: 'یادداشت', marker: '.module-page-head h2', has: /یادداشت/ },
-  programs:    { title: 'برنامه', marker: '.module-page-head h2', has: /برنامه/ },
-  shifts:      { title: 'شیفت', marker: '.sp-tabs', has: /تخصیص کارکنان/ },
-  reports:     { title: 'گزارش', marker: '.module-report-card, [data-report-period]', has: /بازهٔ گزارش/ },
-  phonebook:   { title: 'دفترچه', marker: '#atlasPbSearch', has: /ثبت شخص/ },
-  settings:    { title: 'تنظیمات', marker: '.settings-view-tabs', has: /پشتیبان‌گیری/ },
+  employees: { marker: '.module-page-head h2', has: /کارکنان/ },
+  missions:  { marker: '.module-page-head h2', has: /مأموریت/ },
+  leaves:    { marker: '.module-page-head h2', has: /مرخصی/ },
+  vehicles:  { marker: '.module-page-head h2', has: /خودرو/ },
+  stations:  { marker: '.module-page-head h2', has: /ایستگاه/ },
+  gasmeters: { marker: '.module-page-head h2', has: /گازسنج/ },
+  notes:     { marker: '.module-page-head h2', has: /یادداشت/ },
+  programs:  { marker: '.module-page-head h2', has: /برنامه/ },
+  shifts:    { marker: '.module-page-head h2', has: /برنامه‌ریزی شیفت/ },
+  reports:   { marker: '.module-page-head h2', has: /گزارش‌ها و آمار/ },
+  phonebook: { marker: '.module-page-head h2', has: /دفترچه تلفن سازمانی/ },
+  settings:  { marker: '.module-page-head h2', has: /تنظیمات/ },
 };
 
 // Menus reachable from the side navigation, mapped to the view they must open.
@@ -54,6 +54,7 @@ const MENU = [
   { label: 'برنامه',    view: 'programs' },
   { label: 'دفترچه',    view: 'phonebook' },
   { label: 'گزارش',     view: 'reports' },
+  { label: 'تنظیمات',   view: 'settings' },
 ];
 
 /** True when the app is showing the dashboard (hero + live widgets visible). */
@@ -75,7 +76,14 @@ async function expectView(page, view) {
   // The view's own content marker must be in the DOM. .first() keeps the
   // assertion strict-mode safe when the marker matches several elements
   // (the reports view renders one card per module).
-  await expect(section.locator(m.marker).first()).toBeAttached({ timeout: 15_000 });
+  const heading = section.locator(m.marker).first();
+  await expect(heading).toBeAttached({ timeout: 15_000 });
+  // Assert the selected route and its own Persian page title, not a generic node
+  // that could also exist after an incorrect navigation.
+  await page.waitForFunction((expected) => window.ATLAS_CURRENT_VIEW === expected, view);
+  await expect(heading).toContainText(m.has, { timeout: 15_000 });
+  await expect(page.locator('.app-menu-item[aria-current="page"]'))
+    .toHaveAttribute('data-route-view', view);
   // And the dashboard must be hidden for every non-dashboard view.
   expect(await dashboardVisible(page)).toBe(false);
 }
@@ -161,7 +169,7 @@ test.describe('ATLAS SHIFT HSE — Android WebView navigation', () => {
   });
 
   test('opening a page directly by URL cold-starts the right content', async ({ page }) => {
-    for (const view of ['employees', 'stations', 'missions', 'vehicles', 'gasmeters', 'reports']) {
+    for (const view of Object.keys(VIEW_MARKERS)) {
       await page.goto('/index.html?view=' + view);
       await appReady(page);
       await expectView(page, view);

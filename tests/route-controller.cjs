@@ -139,12 +139,12 @@ function runController() {
   return sb;
 }
 
-function click(sb, menu) {
+function click(sb, menu, button = 0) {
   const link = sb._linkFor(menu);
   const calls = sb._calls;
   const event = {
     target: { nodeType: 1, closest: () => link },
-    button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false,
+    button, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false,
     preventDefault() { calls.prevented = true; },
   };
   sb.document._click(event);
@@ -178,6 +178,16 @@ function main() {
     click(sb, { id: 'dashboard', view: 'dashboard', query: '' });
     assert.equal(sb._calls.rendered.length, before + 1, 'dashboard: rendered exactly once');
     assert.equal(sb._calls.rendered[sb._calls.rendered.length - 1], 'dashboard', 'dashboard: rendered dashboard');
+  }
+
+  // --- 1c. Touch/keyboard-generated click without a numeric button still routes ---
+  {
+    const sb = runController();
+    const menu = MENUS.find((m) => m.id === 'employees');
+    const before = sb._calls.rendered.length;
+    click(sb, menu, undefined);
+    assert.equal(sb._calls.rendered.length, before + 1, 'button-less click: route rendered');
+    assert.equal(sb._calls.rendered.slice(-1)[0], 'employees', 'button-less click: correct destination');
   }
 
   // --- 2. Silent-dashboard invariant: a real menu click never yields 'dashboard' ---

@@ -1,5 +1,5 @@
 name: Build ATLAS SHIFT HSE Android
-# Installer package: com.atlas.shift.hse.android (1.2.0); manifest check accepts omitted false debuggable flag
+# Installer package: com.atlas.shift.hse.android (1.2.1); manifest check accepts omitted false debuggable flag
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
@@ -211,7 +211,7 @@ jobs:
         if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Install-1.2.0
+          name: ATLAS-SHIFT-HSE-Android-Install-1.2.1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
@@ -250,7 +250,7 @@ jobs:
         if: ${{ steps.signing.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: android-v1.2.0
+          RELEASE_TAG: android-v1.2.1
           APK_FILE: android/app/build/outputs/apk/release/app-release.apk
           AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
         run: |
@@ -259,7 +259,7 @@ jobs:
           SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
           NOTES="ATLAS SHIFT HSE Android release.
           Package: com.atlas.shift.hse.android
-          Version: 1.2.0 (versionCode 8)
+          Version: 1.2.1 (versionCode 8)
           Built from branch android-apk.
 
           SHA-256:
@@ -269,7 +269,7 @@ jobs:
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" \
-              --title "ATLAS SHIFT HSE 1.2.0" \
+              --title "ATLAS SHIFT HSE 1.2.1" \
               --notes "$NOTES" \
               --repo "$GITHUB_REPOSITORY"
           fi
