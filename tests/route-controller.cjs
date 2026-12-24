@@ -139,7 +139,8 @@ function runController() {
   return sb;
 }
 
-function click(sb, menu, button = 0) {
+function click(sb, menu, button) {
+  if (arguments.length < 3) button = 0;
   const link = sb._linkFor(menu);
   const calls = sb._calls;
   const event = {
