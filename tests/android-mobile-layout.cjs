@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
 const mobileCss = read('design/android-mobile.css');
 const activity = read('android/app/src/main/java/com/atlas/shift/MainActivity.java');
-const app = read('app.js');
+const app = read('app.js').replace(/\r\n/g, '\n');
 const modules = read('modules.js');
 const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
