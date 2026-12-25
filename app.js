@@ -1044,7 +1044,11 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
   }
   function renderRoute(requestedView){
     let view='dashboard';
-    try{view=requestedView||new URLSearchParams(window.location.search).get('view')||'dashboard'}catch(e){}
+    try{
+      view=(typeof requestedView==='string'&&requestedView.trim())
+        ? requestedView.trim()
+        : (new URLSearchParams(window.location.search).get('view')||'dashboard');
+    }catch(e){}
     // «سوابق گازسنج» حالا زیرتب گازسنج‌ها است؛ آدرس قدیمی همان‌جا باز می‌شود.
     const gasLogsAlias=view==='gaslogs';
     if(gasLogsAlias)view='gasmeters';
@@ -1055,6 +1059,9 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     const serviceAlias=view==='maintenance';
     if(serviceAlias)view='vehicles';
     if(!Object.prototype.hasOwnProperty.call(viewInfo,view))view='dashboard';
+    // Keep the selected route independent from WebView URL/history behavior.
+    window.ATLAS_CURRENT_VIEW=view;
+    if(document.documentElement)document.documentElement.dataset.atlasView=view;
     if(view!=='phonebook')closePhonebookModal();
     if(gasLogsAlias&&window.ATLAS_MODULES&&typeof window.ATLAS_MODULES.setGasTab==='function')window.ATLAS_MODULES.setGasTab('logs');
     if(faultsAlias&&window.ATLAS_MODULES&&typeof window.ATLAS_MODULES.setVehicleTab==='function')window.ATLAS_MODULES.setVehicleTab('history');
@@ -1066,7 +1073,7 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     section.hidden=isDashboard;
     document.querySelectorAll('.app-menu-item').forEach(link=>{
       let target='dashboard';
-      try{target=new URL(link.getAttribute('href'),window.location.href).searchParams.get('view')||'dashboard'}catch(e){}
+      try{target=link.dataset.routeView||new URL(link.getAttribute('href'),window.location.href).searchParams.get('view')||'dashboard'}catch(e){}
       link.classList.toggle('active',target===view);
       if(target===view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
     });
@@ -1098,24 +1105,34 @@ ${formatJDate(rangeEnd)}`:`شروع: ${formatJDate(rangeStart)}`):'انتخاب 
     }
   });
   // Navigate the main menu inside the existing app shell so query routes update reliably.
+  // Keep the original single-page route flow used by the first working Android build.
+  // WebViewAssetLoader serves the local document; changing its URL with pushState and
+  // immediately rendering the requested view avoids a full reload back to the dashboard.
   document.addEventListener('click',event=>{
-    const link=event.target.closest('a.app-menu-item');
-    if(!link||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const eventTarget=event.target&&event.target.nodeType===1?event.target:(event.target&&event.target.parentElement);
+    const link=eventTarget&&typeof eventTarget.closest==='function'?eventTarget.closest('a.app-menu-item'):null;
+    // Android WebView can synthesize a primary click without a numeric button value.
+    // Reject only an explicit non-primary mouse button; keep touch/keyboard activation routable.
+    if(!link||(typeof event.button==='number'&&event.button>0)||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     if(link.target&&link.target!=='_self')return;
     let destination;
-    try{destination=new URL(link.href,window.location.href)}catch(e){return}
+    try{destination=new URL(link.href||link.getAttribute('href'),window.location.href)}catch(e){return}
     if(destination.origin!==window.location.origin)return;
-    const nextView=destination.searchParams.get('view')||'dashboard';
+    const nextView=(link.dataset&&link.dataset.routeView)||destination.searchParams.get('view')||'dashboard';
     event.preventDefault();
+    const nextUrl=destination.pathname+destination.search+destination.hash;
     try{
-      window.history.pushState({atlasShiftView:nextView},'',destination.pathname+destination.search+destination.hash);
-      renderRoute(nextView);
-      window.scrollTo({top:0,behavior:'smooth'});
-    }catch(e){
-      window.location.assign(destination.href);
+      window.history.pushState({atlasShiftView:nextView},'',nextUrl);
+    }catch(pushError){
+      // Some embedded WebViews restrict pushState; replaceState is a safe URL-only fallback.
+      try{window.history.replaceState({atlasShiftView:nextView},'',nextUrl)}catch(replaceError){}
     }
+    // Rendering must never depend on a successful URL update or a full WebView reload.
+    renderRoute(nextView);
+    try{window.scrollTo({top:0,behavior:'smooth'})}catch(scrollError){}
   },true);
-  window.addEventListener('popstate',renderRoute);
+  // popstate supplies an event object, not a route name; always re-read the URL.
+  window.addEventListener('popstate',()=>renderRoute());
   renderRoute();
 
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();calendarPanel.classList.remove('open');calendarPanel.setAttribute('aria-hidden','true');calendarToggle.setAttribute('aria-expanded','false');settingsPanel.classList.remove('open');settingsPanel.setAttribute('aria-hidden','true');settingsButton.setAttribute('aria-expanded','false')}});

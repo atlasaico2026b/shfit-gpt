@@ -1,0 +1,200 @@
+/* Android/mobile dashboard density: quick actions in a compact 3-column grid. */
+@media (max-width: 640px) {
+  #dashboardQuickAdd {
+    gap: 8px;
+    padding: 11px 12px;
+  }
+
+  #dashboardQuickAdd .quick-add-head {
+    gap: 4px 8px;
+  }
+
+  #dashboardQuickAdd .quick-add-head small {
+    flex-basis: 100%;
+    line-height: 1.5;
+  }
+
+  #dashboardQuickAdd .quick-add-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  #dashboardQuickAdd .quick-add-btn {
+    min-width: 0;
+    min-height: 66px;
+    padding: 8px 4px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #dashboardQuickAdd .quick-add-btn > span:last-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #dashboardQuickAdd .quick-add-icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  #dashboardQuickAdd .quick-add-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 350px) {
+  #dashboardQuickAdd .quick-add-grid {
+    gap: 5px;
+  }
+
+  #dashboardQuickAdd .quick-add-btn {
+    min-height: 62px;
+    font-size: 9px;
+  }
+}
+
+
+/* Mobile interaction and layout corrections (Android WebView / touch screens).
+   The desktop free-layout remains unchanged. On phones the dashboard becomes a
+   natural document flow so a swipe anywhere on a card scrolls the page itself. */
+@media (max-width: 780px) {
+  html {
+    scroll-padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  body > main.shell {
+    min-height: 0;
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #dashboard.free-layout {
+    display: flex !important;
+    position: relative !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  #dashboard.free-layout > .widget {
+    position: relative !important;
+    inset: auto !important;
+    inset-inline-start: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+    touch-action: pan-y;
+  }
+
+  /* FreeLayout wraps widget content in .free-body. Remove its nested,
+     overscroll-contained scroller on phones; the document owns vertical scroll. */
+  #dashboard.free-layout > .widget > .free-body {
+    display: block;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    -webkit-overflow-scrolling: auto;
+    padding-inline-end: 0;
+    touch-action: pan-y;
+  }
+}
+
+/* Every module table keeps all of its columns and scrolls inside its own wrapper.
+   Vertical swipes still pass through to the page; horizontal swipes move the table. */
+@media (max-width: 900px) {
+  .module-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto;
+    touch-action: pan-x pan-y;
+    scrollbar-width: thin;
+  }
+
+  .module-table {
+    width: max-content !important;
+    min-width: max(45rem, 100%) !important;
+    max-width: none !important;
+    table-layout: auto !important;
+  }
+
+  .module-table th,
+  .module-table td {
+    box-sizing: border-box;
+    min-width: clamp(3.625rem, 8vw, 5.75rem);
+    max-width: 13rem;
+    padding: clamp(.375rem, 1vw, .5rem) clamp(.375rem, 1.3vw, .625rem) !important;
+    font-size: clamp(.6rem, 2.3vw, .78rem) !important;
+    line-height: 1.55;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+
+  .module-table th {
+    font-size: clamp(.62rem, 2.35vw, .8rem) !important;
+  }
+
+  .module-table .module-check-cell {
+    width: 2.5rem;
+    min-width: 2.5rem;
+    max-width: 2.5rem;
+  }
+
+  .module-table .module-row-actions {
+    min-width: 7.25rem;
+    white-space: nowrap !important;
+  }
+}
+
+@media (max-width: 390px) {
+  .module-table th,
+  .module-table td {
+    font-size: clamp(.575rem, 2.25vw, .68rem) !important;
+    padding-inline: .35rem !important;
+  }
+}
+
+/* Re-evaluate typography and column sizing after portrait/landscape rotation. */
+@media (orientation: landscape) and (max-width: 900px) {
+  .module-table th,
+  .module-table td {
+    font-size: clamp(.62rem, 1.7vw, .78rem) !important;
+    padding-inline: clamp(.4rem, 1vw, .6rem) !important;
+  }
+}

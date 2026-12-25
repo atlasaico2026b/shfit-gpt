@@ -317,6 +317,13 @@
 .free-layout[hidden] {
   display: none !important;
 }
+/* قاعدهٔ موبایلِ #dashboard.free-layout (design/android-mobile.css) specificityِ
+   بالاتری (ID) دارد و در حالت عمودی (عرض < 780px) نمایش داشبوردِ مسیرِ
+   پنهان‌شده (route-hidden) را برمی‌گرداند؛ این قاعدهِ هدف‌دار همیشه برتر است. */
+#dashboard.free-layout.route-hidden,
+#dashboard.free-layout[hidden] {
+  display: none !important;
+}
 .free-layout > .widget,
 .free-layout > .dash-card {
   position: absolute;

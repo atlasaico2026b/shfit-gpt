@@ -1,28 +1,82 @@
-name: Build ATLAS SHIFT Android APK
+name: Build ATLAS SHIFT HSE Android
+# Installer package: com.atlas.shift.hse.android (1.2.1); manifest check accepts omitted false debuggable flag
+# Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, android-apk]
+    branches: [android-apk]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
       - 'index.html'
+      - 'manifest.json'
       - 'app.js'
       - 'modules.js'
       - 'theme-two.js'
       - 'settings-tabs.js'
       - 'menu-manager.js'
+      - 'sw.js'
       - 'design/**'
+      - 'tests/**'
       - '*.js'
       - '*.css'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  # ── Behavioral test gate ───────────────────────────────────────────────────
+  # Runs the Node routing regression tests and the Playwright E2E suite
+  # before any Android build, so broken navigation is caught early and
+  # doesn't waste the full Android toolchain install.
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install test dependencies
+        # The E2E suite requires '@playwright/test' (the test runner), which
+        # pulls in 'playwright' (the automation library) as a dependency.
+        # Installing 'playwright' alone leaves the runner missing and the
+        # suite aborts before any test runs.
+        run: npm install @playwright/test@1.65.1 --no-save
+
+      - name: Run routing regression tests (Node, no browser)
+        run: |
+          node tests/route-controller.cjs
+          node tests/android-mobile-layout.cjs
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E behavioral suite
+        run: npx playwright test -c tests/e2e/playwright.config.cjs --reporter=list,html
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-HSE-Playwright-Report
+          path: dist/playwright-report
+          retention-days: 30
+          if-no-files-found: warn
+
+  # ── Android build, sign, release ───────────────────────────────────────────
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -36,10 +90,12 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,18 +109,167 @@ jobs:
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='android/' \
+            --exclude='node_modules/' \
+            --exclude='tests/' \
+            --exclude='desktop/' \
+            --exclude='docs/' \
+            --exclude='demo/' \
             ./ android/app/src/main/assets/www/
 
-      - name: Build debug APK
-        working-directory: android
+      - name: Configure persistent release signing when secrets are available
+        id: signing
+        continue-on-error: true
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle --version
-          gradle --no-daemon assembleDebug
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name. Configure all four signing secrets before building the release APK."
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import base64, os
+          value = os.environ["ANDROID_KEYSTORE_BASE64"].lstrip(chr(0xfeff))
+          value = "".join(value.split())
+          try:
+              decoded = base64.b64decode(value, validate=True)
+          except Exception as exc:
+              raise SystemExit(f"Invalid ANDROID_KEYSTORE_BASE64 secret: {exc}")
+          if not decoded:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 decoded to an empty keystore")
+          with open("android/app/release-key.p12", "wb") as output:
+              output.write(decoded)
+          print(f"Decoded release keystore ({len(decoded)} bytes)")
+          PY
+          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          KEY_ALIAS="$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')"
+          KEY_PASSWORD="$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')"
+          keytool -list -storetype PKCS12 -keystore android/app/release-key.p12 -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS"
+          {
+            echo "ANDROID_KEYSTORE_FILE=release-key.p12"
+            echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
-      - name: Upload APK
+      - name: Build signed release APK and Google Play AAB
+        if: ${{ steps.signing.outcome == 'success' }}
+        working-directory: android
+        run: gradle --no-daemon --no-parallel --max-workers=1 assembleRelease bundleRelease
+
+      - name: Verify release APK signature and package
+        if: ${{ steps.signing.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          echo "=== APK signature verification ==="
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          echo "=== Package identity ==="
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|application-label:|versionCode:|sdkVersion:|targetSdkVersion:|debuggable"
+          echo "=== SHA-256 ==="
+          sha256sum "$APK"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          echo "=== AAB SHA-256 ==="
+          sha256sum "$AAB"
+          {
+            echo "=== Release checksums ==="
+            echo "$APK"
+            sha256sum "$APK"
+            echo "$AAB"
+            sha256sum "$AAB"
+          } > release-checksums.txt
+          cat release-checksums.txt
+
+      - name: Build installable Android APK when release signing is not configured
+        if: ${{ steps.signing.outcome != 'success' }}
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify installable Android APK package
+        if: ${{ steps.signing.outcome != 'success' }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='9'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
+          if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
+            echo "::error::APK must not be debuggable"
+            exit 1
+          fi
+          sha256sum "$APK"
+
+      - name: Upload installable Android APK
+        if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-Android-APK
+          name: ATLAS-SHIFT-HSE-Android-Install-1.2.1
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+
+      - name: Remove temporary private keystore from workspace
+        if: ${{ always() }}
+        run: rm -f android/app/release-key.p12
+
+      - name: Upload signed release APK
+        if: ${{ steps.signing.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-HSE-Android-Release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload signed Google Play Android App Bundle
+        if: ${{ steps.signing.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-HSE-Google-Play-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload release checksums
+        if: ${{ steps.signing.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATLAS-SHIFT-HSE-Release-Checksums
+          path: release-checksums.txt
+          retention-days: 365
+
+      - name: Publish signed Android APK and AAB to GitHub Releases
+        if: ${{ steps.signing.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: android-v1.2.1
+          APK_FILE: android/app/build/outputs/apk/release/app-release.apk
+          AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
+        run: |
+          set -euo pipefail
+          SHA_APK=$(sha256sum "$APK_FILE" | cut -d' ' -f1)
+          SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
+          NOTES="ATLAS SHIFT HSE Android release.
+          Package: com.atlas.shift.hse.android
+          Version: 1.2.1 (versionCode 9)
+          Built from branch android-apk.
+
+          SHA-256:
+          $(basename "$APK_FILE"): $SHA_APK
+          $(basename "$AAB_FILE"): $SHA_AAB"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" \
+              --title "ATLAS SHIFT HSE 1.2.1" \
+              --notes "$NOTES" \
+              --repo "$GITHUB_REPOSITORY"
+          fi

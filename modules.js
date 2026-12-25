@@ -3342,7 +3342,7 @@ function renderTable(moduleKey, data) {
 
   function refreshCurrentView() {
     const section=document.getElementById('sectionView');
-    const view=new URLSearchParams(window.location.search).get('view')||'dashboard';
+    const view=window.ATLAS_CURRENT_VIEW||new URLSearchParams(window.location.search).get('view')||'dashboard';
     if (!section) return;
     if (!specs[view] && view !== 'reports' && view !== 'settings') {
       if (typeof window.ATLAS_ROUTE === 'function') window.ATLAS_ROUTE(view);

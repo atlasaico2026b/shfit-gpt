@@ -1,0 +1,5 @@
+# Private Android release credentials: never commit these files.
+*.jks
+*.keystore
+*.p12
+release-key.*
