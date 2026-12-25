@@ -199,7 +199,7 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='8'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='9'|application-label:'ATLAS SHIFT HSE'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
           if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
             echo "::error::APK must not be debuggable"
@@ -259,7 +259,7 @@ jobs:
           SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
           NOTES="ATLAS SHIFT HSE Android release.
           Package: com.atlas.shift.hse.android
-          Version: 1.2.1 (versionCode 8)
+          Version: 1.2.1 (versionCode 9)
           Built from branch android-apk.
 
           SHA-256:

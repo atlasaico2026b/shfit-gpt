@@ -22,6 +22,9 @@ assert.ok(gradle.includes("versionName '1.2.1'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
+// Portrait regression: #dashboard.free-layout (mobile) must lose to route-hidden,
+// otherwise every menu click shows the dashboard in narrow/portrait viewports.
+assert.match(read('design/settings-view.css'), /#dashboard\.free-layout\.route-hidden\s*,\s*#dashboard\.free-layout\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*\{[\s\S]*?position:\s*relative\s*!important/);
 assert.match(mobileCss, /#dashboard\.free-layout\s*>\s*\.widget\s*>\s*\.free-body\s*\{[\s\S]*?overflow:\s*visible\s*!important/);
 assert.match(mobileCss, /touch-action:\s*pan-y/);

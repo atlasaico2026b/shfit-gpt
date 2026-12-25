@@ -57,11 +57,14 @@ const MENU = [
   { label: 'تنظیمات',   view: 'settings' },
 ];
 
-/** True when the app is showing the dashboard (hero + live widgets visible). */
+/** True when the app is actually showing the dashboard.
+ * Checks the COMPUTED display, not just the .route-hidden class: on mobile the
+ * dashboard also carries .free-layout, and a higher-specificity mobile rule
+ * (android-mobile.css: #dashboard.free-layout) used to re-display it even while
+ * route-hidden was set — the "portrait always shows dashboard" bug. */
 async function dashboardVisible(page) {
-  const hidden = await page.locator('#dashboard').evaluate(
-    (el) => el.classList.contains('route-hidden') || el.hidden || getComputedStyle(el).display === 'none');
-  return !hidden;
+  return await page.locator('#dashboard').evaluate(
+    (el) => getComputedStyle(el).display !== 'none');
 }
 
 /** Assert a non-dashboard view is actually rendered (the anti-fallback check).
