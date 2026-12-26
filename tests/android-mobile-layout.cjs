@@ -233,6 +233,6 @@ assert.match(officeSkin, /--bg:\s*#f3f6fa/);
 assert.match(officeSkin, /--panel:\s*#ffffff/);
 assert.match(modalCss, /calc\(51px \+ env\(safe-area-inset-bottom/);
 assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
-assert.match(serviceWorker, /atlas-shift-v214-office-light-map-hold-sms/);
+assert.match(serviceWorker, /atlas-shift-v215-phonebook-dock-fit/);
 assert.match(serviceWorker, /design\/skins\/office-light\.css/);
 console.log('Android 1.2.5 long-press map positioning, native SMS URI parsing, office-light skin and tight modal-to-dock spacing checks passed.');
