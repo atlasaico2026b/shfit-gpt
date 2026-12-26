@@ -17,7 +17,7 @@ const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
-assert.match(gradle, /versionCode 11/);
+assert.match(gradle, /versionCode 12/);
 assert.ok(gradle.includes("versionName '1.2.3'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
@@ -171,7 +171,7 @@ console.log('Closed combo panels cannot be resurrected by document scroll.');
 
 // ── v1.2.3 bottom dock, map gestures, station inventory and native intents ──
 assert.match(gradle, /versionCode 11/);
-assert.match(gradle, /versionName '1\.2\.3'/);
+assert.match(gradle, /versionName '1\.2\.4'/);
 assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!important/);
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
@@ -185,4 +185,9 @@ assert.match(activity, /smsto:/);
 assert.doesNotMatch(activity, /android\.permission\.(CALL_PHONE|SEND_SMS)/);
 assert.match(read('.github/workflows/android-apk.yml'), /generate-android-icons\.py/);
 assert.match(read('tools/generate-android-icons.py'), /design.*icons.*atlas-shift-logo\.png/);
-console.log('Android 1.2.3 bottom navigation, fluid grid, touch gestures, live station map, native phone intents and launcher icon checks passed.');
+assert.match(mobileCss, /@media \(max-width: 1024px\)[\s\S]*?body > aside\.app-menu/);
+assert.match(modules, /const view=currentView\|\|window\.ATLAS_CURRENT_VIEW/);
+assert.match(modules, /if\(moduleKey==='stations'&&section\) render\('stations',section\)/);
+assert.match(activity, /shouldOverrideUrlLoading\(WebView view, String url\)/);
+assert.match(activity, /message\.putExtra\("sms_body", body\)/);
+console.log('Android 1.2.4 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
