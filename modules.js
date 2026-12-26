@@ -10709,6 +10709,8 @@ function renderTable(moduleKey, data) {
       panel.style.width = '';
       panel.style.right = '';
       panel.style.insetInlineStart = '';
+      panel.style.maxHeight = '';
+      panel.style.overflowY = '';
       if (panel.parentNode !== wrap) wrap.appendChild(panel);
       openCombos.delete(wrap);
     };
@@ -10717,19 +10719,35 @@ function renderTable(moduleKey, data) {
     const placePanel = function () {
       const rect = btn.getBoundingClientRect();
       const margin = 8;
+      const gap = 4;
+      const viewport = window.visualViewport;
+      const viewportTop = viewport ? Math.max(0, viewport.offsetTop || 0) : 0;
+      const viewportBottom = viewport
+        ? Math.min(window.innerHeight, viewportTop + viewport.height)
+        : window.innerHeight;
       const width = Math.min(Math.max(rect.width, 220), window.innerWidth - margin * 2);
       panel.style.width = width + 'px';
       panel.style.insetInlineStart = 'auto';
       panel.style.right = 'auto';
       panel.style.left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)) + 'px';
+      // Measure natural height first, then choose the side with more free space.
+      // Constrain the panel to that space so it can never cover its own trigger
+      // on short landscape screens; the panel itself remains scrollable.
+      panel.style.maxHeight = '';
+      panel.style.overflowY = '';
       panel.hidden = false;
-      const height = panel.offsetHeight;
-      let top = rect.bottom + 4;
-      if (top + height > window.innerHeight - margin) {
-        const above = rect.top - height - 4;
-        top = above >= margin ? above : Math.max(margin, window.innerHeight - height - margin);
-      }
-      panel.style.top = top + 'px';
+      const naturalHeight = panel.offsetHeight;
+      const belowSpace = Math.max(0, viewportBottom - margin - rect.bottom - gap);
+      const aboveSpace = Math.max(0, rect.top - viewportTop - margin - gap);
+      const openBelow = belowSpace >= naturalHeight || belowSpace >= aboveSpace;
+      const availableSpace = openBelow ? belowSpace : aboveSpace;
+      panel.style.maxHeight = availableSpace + 'px';
+      panel.style.overflowY = 'auto';
+      const height = Math.min(naturalHeight, availableSpace);
+      const top = openBelow
+        ? rect.bottom + gap
+        : rect.top - height - gap;
+      panel.style.top = Math.max(viewportTop + margin, Math.min(top, viewportBottom - margin - height)) + 'px';
     };
     const open = function () {
       // Only one transient form overlay may be open at a time.
