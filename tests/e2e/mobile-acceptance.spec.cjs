@@ -127,48 +127,63 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
       });
 
-      test('one touch does not pan the map; two touches pan horizontally without zooming', async ({ page }) => {
+      test('one touch scrolls the app pane; two touches pan on both axes and pinch to zoom', async ({ page }) => {
         const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
         await expect(map).toBeVisible();
         await map.locator('[data-map-zoom="in"]').click();
+        await map.locator('[data-map-zoom="in"]').click();
+        await map.evaluate((el) => el._atlasZoom.zoomTo(4));
         const before = await map.evaluate((el) => ({
           x: el._atlasZoom.state.vx,
+          y: el._atlasZoom.state.vy,
           scale: el._atlasZoom.state.scale,
+          scrollTop: document.querySelector('main.shell').scrollTop,
         }));
         await map.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
           const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
-            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
+            bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
             clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
           }));
-          dispatch('pointerdown', 1, 150, 150);
-          dispatch('pointermove', 1, 80, 150);
-          dispatch('pointerup', 1, 80, 150);
+          const x = rect.left + rect.width * 0.5;
+          const y = rect.top + rect.height * 0.5;
+          dispatch('pointerdown', 1, x, y);
+          dispatch('pointermove', 1, x, y - 70);
+          dispatch('pointerup', 1, x, y - 70);
         });
         const afterOne = await map.evaluate((el) => ({
           x: el._atlasZoom.state.vx,
+          y: el._atlasZoom.state.vy,
           scale: el._atlasZoom.state.scale,
+          scrollTop: document.querySelector('main.shell').scrollTop,
         }));
         expect(afterOne.x).toBeCloseTo(before.x, 3);
+        expect(afterOne.y).toBeCloseTo(before.y, 3);
         expect(afterOne.scale).toBeCloseTo(before.scale, 3);
+        expect(afterOne.scrollTop).toBeGreaterThan(before.scrollTop);
 
         await map.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
           const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
-            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
+            bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
             clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
           }));
-          dispatch('pointerdown', 1, 160, 180);
-          dispatch('pointerdown', 2, 240, 180);
-          dispatch('pointermove', 1, 120, 180);
-          dispatch('pointermove', 2, 200, 180);
-          dispatch('pointerup', 1, 120, 180);
-          dispatch('pointerup', 2, 200, 180);
+          const x = rect.left, y = rect.top;
+          dispatch('pointerdown', 1, x + rect.width * 0.35, y + rect.height * 0.35);
+          dispatch('pointerdown', 2, x + rect.width * 0.65, y + rect.height * 0.35);
+          dispatch('pointermove', 1, x + rect.width * 0.15, y + rect.height * 0.20);
+          dispatch('pointermove', 2, x + rect.width * 0.55, y + rect.height * 0.60);
+          dispatch('pointerup', 1, x + rect.width * 0.15, y + rect.height * 0.20);
+          dispatch('pointerup', 2, x + rect.width * 0.55, y + rect.height * 0.60);
         });
         const afterTwo = await map.evaluate((el) => ({
           x: el._atlasZoom.state.vx,
+          y: el._atlasZoom.state.vy,
           scale: el._atlasZoom.state.scale,
         }));
         expect(afterTwo.x).not.toBeCloseTo(afterOne.x, 3);
-        expect(afterTwo.scale).toBeCloseTo(before.scale, 3);
+        expect(afterTwo.y).not.toBeCloseTo(afterOne.y, 3);
+        expect(afterTwo.scale).toBeGreaterThan(afterOne.scale);
       });
 
       test('stations added in the management view appear on its own map', async ({ page }) => {
