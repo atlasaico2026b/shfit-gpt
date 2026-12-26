@@ -31,7 +31,7 @@
 /* پاپ‌آپ ثبت/ویرایش مخاطب ─────────────────────────────────────────────── */
 .atlas-pb-modal[hidden]{display:none!important}
 .atlas-pb-modal.atlas-modal-backdrop{z-index:9400}
-.atlas-pb-modal .atlas-modal{width:min(980px,100%);max-height:calc(100% - 16px);min-height:0}
+.atlas-pb-modal .atlas-modal{width:min(980px,100%);max-height:calc(100% - 8px);min-height:0}
 .atlas-pb-modal .atlas-modal-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:9px 13px 8px}
 .atlas-pb-modal .atlas-pb-form{display:grid;margin:0;padding:0;border:0;background:transparent;gap:12px}
 .atlas-pb-modal .atlas-pb-actions{position:sticky;bottom:0;z-index:5;justify-content:flex-start;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel-2);box-shadow:0 -8px 18px rgba(0,0,0,.18)}
@@ -118,7 +118,7 @@ html[data-atlas-theme="atlas-flat"] .atlas-pb-toolbar select,html[data-atlas-the
 .atlas-pb-path,.atlas-pb-links{flex:1 1 100%;flex-wrap:wrap;white-space:normal;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .atlas-pb-card-actions{width:auto}
 .atlas-pb-card-actions .secondary-btn{flex:0 0 auto}
-.atlas-pb-modal .atlas-modal{max-height:calc(100% - 16px)}
+.atlas-pb-modal .atlas-modal{max-height:calc(100% - 8px)}
 }
 
 
