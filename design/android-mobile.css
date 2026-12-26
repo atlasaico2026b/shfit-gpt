@@ -315,7 +315,7 @@
 /* ── v1.2.3: fixed application viewport with persistent bottom navigation ──
    The header + shell form the upper application pane; the menu is a permanent
    lower dock. Only the shell scrolls, so navigation never leaves the viewport. */
-@media (max-width: 780px) {
+@media (max-width: 1024px) {
   html, body {
     width: 100% !important;
     height: 100% !important;
@@ -426,7 +426,7 @@
 }
 
 /* Content-aware quick actions: fill each row without fixed empty grid slots. */
-@media (max-width: 780px) {
+@media (max-width: 1024px) {
   #dashboardQuickAdd .quick-add-grid {
     display: grid !important;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)) !important;
@@ -459,5 +459,6 @@
   .station-map,
   .station-map-frame {
     touch-action: pan-y !important;
+    overscroll-behavior-x: contain !important;
   }
 }
