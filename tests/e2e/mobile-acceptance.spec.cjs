@@ -53,7 +53,7 @@ for (const viewport of VIEWPORTS) {
             return { width: rect.width, height: rect.height };
           }),
         }));
-        expect(layout.columns).toBeGreaterThanOrEqual(2);
+        expect(layout.columns).toBe(3);
         expect(layout.flow).toContain('dense');
         expect(layout.buttons.length).toBeGreaterThan(2);
         expect(layout.buttons.every((button) => button.width > 0 && button.height >= 60)).toBe(true);
@@ -195,10 +195,10 @@ for (const viewport of VIEWPORTS) {
         const card = page.locator('#dashboard .widget[data-widget="roster"]');
         const rect = await card.boundingBox();
         expect(rect).not.toBeNull();
-        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = 0; });
         await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 100));
         await page.mouse.wheel(0, 320);
-        await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(0);
+        await expect.poll(() => page.locator('body > main.shell').evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {
