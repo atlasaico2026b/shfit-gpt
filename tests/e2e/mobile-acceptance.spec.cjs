@@ -62,7 +62,27 @@ for (const viewport of VIEWPORTS) {
         expect(header.y + header.height).toBeLessThanOrEqual(shell.y + 3);
       });
 
-      test('dashboard station map and markers have a real non-collapsed viewport', async ({ page }) => {
+      test('dashboard map, station marker and details remain visible', async ({ page }) => {
+        await page.evaluate(async () => {
+          const data = window.ATLAS_MODULES.getData();
+          data.stations.push({
+            id: 'mobile-map-test',
+            name: 'ایستگاه آزمایش',
+            placeType: 'ایستگاه عملیاتی',
+            place: 'محل آزمایشی',
+            city: 'اهواز',
+            status: 'فعال',
+            personInCharge: 'مسئول آزمایش',
+            branches: [{ line: 'خط آزمایش', order: 1 }],
+          });
+          await window.ATLAS_MODULES.saveNow();
+        });
+        await page.reload();
+        await appReady(page);
+        await page.evaluate((selectedTheme) => {
+          if (selectedTheme === 'theme-two') document.documentElement.setAttribute('data-atlas-theme', 'theme-two');
+          else document.documentElement.removeAttribute('data-atlas-theme');
+        }, theme);
         const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
         await expect(map.locator('.station-map-base')).toBeVisible();
         const geometry = await map.locator('.station-map-frame').evaluate((frame) => {
@@ -84,7 +104,13 @@ for (const viewport of VIEWPORTS) {
         expect(geometry.base).toBeGreaterThan(100);
         expect(geometry.canvas).toBeGreaterThan(100);
         expect(geometry.cityDots).toBeGreaterThan(0);
-        await expect(page.locator('#dashboard [data-station-caption]')).toBeVisible();
+        await expect(page.locator('#dashboard [data-station-caption]')).toContainText('۱ ایستگاه / مرکز ثبت‌شده');
+        const node = page.locator('#dashboard .station-node[data-station-id="mobile-map-test"]');
+        await expect(node).toBeVisible();
+        await node.click();
+        await expect(page.locator('.station-info-modal')).toBeVisible();
+        await expect(page.locator('.station-info-modal')).toContainText('ایستگاه آزمایش');
+        await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
       });
 
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
@@ -137,7 +163,7 @@ for (const viewport of VIEWPORTS) {
         await page.locator('#sectionView [data-module-action="new"]').click();
         const form = page.locator('#sectionView form[data-module-form]');
         await expect(form).toBeVisible();
-        const combos = form.locator('.atlas-combo-btn');
+        const combos = form.locator('.atlas-combo-btn:visible');
         const dateButton = form.locator('[data-jalali-open]').first();
         const comboCount = await combos.count();
         expect(comboCount).toBeGreaterThanOrEqual(3);
@@ -147,11 +173,17 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
         await combos.nth(1).click();
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
+        await combos.nth(0).click();
+        await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
+        await page.locator('.atlas-combo-panel:visible .atlas-combo-option').nth(1).click();
+        await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
 
+        // Visit each searchable field without changing its value or its dependent visibility.
         for (let index = 0; index < comboCount; index += 1) {
-          await combos.nth(index).click();
+          const button = combos.nth(index);
+          await button.click();
           await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
-          await page.locator('.atlas-combo-panel:visible .atlas-combo-option').nth(1).click();
+          await button.click();
           await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
         }
 
