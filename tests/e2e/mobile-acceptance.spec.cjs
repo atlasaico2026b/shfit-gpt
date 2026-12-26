@@ -46,7 +46,7 @@ for (const viewport of VIEWPORTS) {
         const grid = page.locator('#dashboardQuickAdd .quick-add-grid');
         await expect(grid).toBeVisible();
         const layout = await grid.evaluate((el) => ({
-          columns: getComputedStyle(el).gridTemplateColumns.split(/\\s+/).length,
+          columns: getComputedStyle(el).gridTemplateColumns.split(/\s+/).length,
           flow: getComputedStyle(el).gridAutoFlow,
           buttons: Array.from(el.querySelectorAll('.quick-add-btn')).map((button) => {
             const rect = button.getBoundingClientRect();
