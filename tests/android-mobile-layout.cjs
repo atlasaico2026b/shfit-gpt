@@ -17,8 +17,8 @@ const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
-assert.match(gradle, /versionCode 10/);
-assert.ok(gradle.includes("versionName '1.2.2'"));
+assert.match(gradle, /versionCode 11/);
+assert.ok(gradle.includes("versionName '1.2.3'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
@@ -135,12 +135,12 @@ assert.match(activity, /assetLoader\s*=\s*null/, 'WebViewAssetLoader reference i
 
 
 
-// ── v1.2.2 responsive layout, station map and overlay regression guards ────
+// ── v1.2.3 responsive layout, station map and overlay regression guards ────
 const mobileLandscapeCss = read('design/android-mobile.css');
 const stationMapCss = read('design/stations.css');
 const settingsViewCss = read('design/settings-view.css');
 const formOverlaySource = read('modules.js');
-assert.match(gradle, /versionCode 10/);
+assert.match(gradle, /versionCode 11/);
 assert.match(gradle, /versionName '1\.2\.2'/);
 assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
 assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
@@ -149,7 +149,7 @@ assert.match(stationMapCss, /aspect-ratio:\s*var\(--station-map-ratio/);
 assert.match(settingsViewCss, /reference-group-body\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,1fr\)\s*!important/);
 assert.match(formOverlaySource, /closeJalaliPopover\(\);\s*closeOpenCombos\(\);/);
 assert.match(formOverlaySource, /function openJalaliPopover\(wrap, opener\)[\s\S]{0,180}closeOpenCombos\(\);/);
-console.log('Android 1.2.2 landscape, map geometry and exclusive-overlay guards passed.');
+console.log('Android 1.2.3 landscape, map geometry and exclusive-overlay guards passed.');
 
 
 // ── Theme-two nested list overlay scroll isolation ────────────────────────────
@@ -167,3 +167,22 @@ console.log('Theme-two option manager scroll isolation checks passed.');
 assert.match(formOverlaySource, /if \(combinedPanel === panel\) combinedPanel = null/);
 assert.match(formOverlaySource, /if \(combinedPanel\.hidden\)\s*\{\s*combinedPanel = null;/);
 console.log('Closed combo panels cannot be resurrected by document scroll.');
+
+
+// ── v1.2.3 bottom dock, map gestures, station inventory and native intents ──
+assert.match(gradle, /versionCode 11/);
+assert.match(gradle, /versionName '1\\.2\\.3'/);
+assert.match(mobileCss, /body > aside\\.app-menu\\s*\\{[\\s\\S]*?order:\\s*2\\s*!important/);
+assert.match(mobileCss, /body > main\\.shell\\s*\\{[\\s\\S]*?order:\\s*1\\s*!important[\\s\\S]*?overflow-y:\\s*auto/);
+assert.match(mobileCss, /grid-template-columns:\\s*repeat\\(auto-fit,\\s*minmax/);
+assert.match(mobileCss, /touch-action:\\s*pan-y\\s*!important/);
+assert.match(modules, /Two-finger horizontal movement pans the map; it deliberately does not zoom/);
+assert.match(modules, /if \\(event\\.pointerType === 'touch'\\) return/);
+assert.match(modules, /function stationMapRecords\\(\\)\\s*\\{[\\s\\S]{0,220}return stationRecords\\(\\);/);
+assert.match(activity, /Intent\\.ACTION_DIAL/);
+assert.match(activity, /Intent\\.ACTION_SENDTO/);
+assert.match(activity, /smsto:/);
+assert.doesNotMatch(activity, /android\\.permission\\.(CALL_PHONE|SEND_SMS)/);
+assert.match(read('.github/workflows/android-apk.yml'), /generate-android-icons\\.py/);
+assert.match(read('tools/generate-android-icons.py'), /design.*icons.*atlas-shift-logo\\.png/);
+console.log('Android 1.2.3 bottom navigation, fluid grid, touch gestures, live station map, native phone intents and launcher icon checks passed.');
