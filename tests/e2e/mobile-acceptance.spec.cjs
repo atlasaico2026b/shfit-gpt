@@ -152,7 +152,8 @@ for (const viewport of VIEWPORTS) {
         expect(beforeScroll.max).toBeGreaterThan(0);
         const cdp = await page.context().newCDPSession(page);
         const x = rect.x + rect.width / 2;
-        const y = rect.y + rect.height / 2;
+        // Keep both touch points inside the short landscape viewport.
+        const y = Math.max(rect.y + 10, Math.min(rect.y + 60, viewport.height - 130));
         const moveY = beforeScroll.top < beforeScroll.max - 20 ? y - 100 : y + 100;
         await cdp.send('Input.dispatchTouchEvent', {
           type: 'touchStart', touchPoints: [{ x, y, id: 1 }],
