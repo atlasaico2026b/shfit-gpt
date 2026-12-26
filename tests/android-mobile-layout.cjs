@@ -185,7 +185,7 @@ assert.match(modules, /state\.vy = pan\.anchorY/);
 assert.match(modules, /state\.scale = Math\.min\(maxScale/);
 assert.match(modules, /scrollElement\.scrollTop = Math\.max/);
 assert.match(modules, /event\.__atlasMapGestureMoved/);
-assert.match(modules, /if \(event\.pointerType === 'touch'\) return/);
+assert.match(modules, /if \(pointerType === 'touch'\) \{/);\nassert.match(modules, /singleTouch:\s*true/);
 assert.match(modules, /function stationMapRecords\(\)[\s\S]{0,700}return stationRecords\(\);/);
 assert.match(activity, /Intent\.ACTION_DIAL/);
 assert.match(activity, /Intent\.ACTION_SENDTO/);
