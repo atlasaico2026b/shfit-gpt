@@ -275,7 +275,7 @@ jobs:
         if: ${{ steps.signing.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: android-v1.2.3
+          RELEASE_TAG: android-v1.2.4
           APK_FILE: android/app/build/outputs/apk/release/app-release.apk
           AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
         run: |
@@ -284,7 +284,7 @@ jobs:
           SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
           NOTES="ATLAS SHIFT HSE Android release.
           Package: com.atlas.shift.hse.android
-          Version: 1.2.3 (versionCode 10)
+          Version: 1.2.4 (versionCode 12)
           Built from branch ${GITHUB_REF_NAME}.
 
           SHA-256:
@@ -294,7 +294,7 @@ jobs:
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" \
-              --title "ATLAS SHIFT HSE 1.2.3" \
+              --title "ATLAS SHIFT HSE 1.2.4" \
               --notes "$NOTES" \
               --repo "$GITHUB_REPOSITORY"
           fi
