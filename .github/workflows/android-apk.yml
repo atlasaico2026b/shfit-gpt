@@ -116,6 +116,11 @@ jobs:
             --exclude='demo/' \
             ./ android/app/src/main/assets/www/
 
+      - name: Set up Python 3.12 for launcher icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Generate Android launcher icons from the in-app logo
         run: |
           python3 -m venv .venv-icon
