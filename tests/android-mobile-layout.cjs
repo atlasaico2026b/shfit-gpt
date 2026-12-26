@@ -15,6 +15,10 @@ const app = read('app.js').replace(/\r\n/g, '\n');
 const modules = read('modules.js');
 const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
+const iconGenerator = read('tools/generate-android-icons.py');
+const iconColors = read('android/app/src/main/res/values/colors.xml');
+const phonebookCss = read('design/phonebook.css');
+const modalCss = read('design/modals-export.css');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
 assert.match(gradle, /versionCode 12/);
@@ -176,7 +180,11 @@ assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!import
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
 assert.match(mobileCss, /touch-action:\s*pan-y\s*!important/);
-assert.match(modules, /Two-finger horizontal movement pans the map; it deliberately does not zoom/);
+assert.match(modules, /startDistance/);
+assert.match(modules, /state\.vy = pan\.anchorY/);
+assert.match(modules, /state\.scale = Math\.min\(maxScale/);
+assert.match(modules, /scrollElement\.scrollTop = Math\.max/);
+assert.match(modules, /event\.__atlasMapGestureMoved/);
 assert.match(modules, /if \(event\.pointerType === 'touch'\) return/);
 assert.match(modules, /function stationMapRecords\(\)[\s\S]{0,700}return stationRecords\(\);/);
 assert.match(activity, /Intent\.ACTION_DIAL/);
@@ -191,3 +199,12 @@ assert.match(modules, /if\(moduleKey==='stations'&&section\) render\('stations',
 assert.match(activity, /shouldOverrideUrlLoading\(WebView view, String url\)/);
 assert.match(activity, /message\.putExtra\("sms_body", body\)/);
 console.log('Android 1.2.4 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
+
+ // Launcher icons use a white backing on legacy Android and a transparent adaptive foreground.
+assert.match(iconGenerator, /foreground \? \(0, 0, 0, 0\) : \(255, 255, 255, 255\)/);
+assert.match(iconColors, /launcher_background">#FFFFFF/);
+assert.match(phonebookCss, /\.atlas-pb-modal \.atlas-pb-actions\{position:sticky;bottom:0/);
+assert.match(phonebookCss, /max-height:calc\(100% - 16px\)/);
+assert.match(modalCss, /inset: 0 0 calc\(92px \+ env\(safe-area-inset-bottom/);
+assert.match(modalCss, /position: sticky;[\s\S]{0,80}bottom: 0/);
+console.log('White launcher background, visible phonebook actions and mobile dialog bounds checks passed.');
