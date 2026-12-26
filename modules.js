@@ -6161,11 +6161,10 @@ function renderTable(moduleKey, data) {
   // ایستگاه‌هایی که روی نقشهٔ استان فعال می‌نشینند. ایستگاهی که استانش شناخته
   // نشده روی نقشهٔ استان جاری می‌آید تا هیچ ایستگاهی از دید پنهان نشود.
   function stationMapRecords() {
-    const active = activeProvinceIds();
-    return stationRecords().filter(function (record) {
-      const owner = stationProvince(record);
-      return !owner || active.indexOf(owner.id) >= 0;
-    });
+    // The management map is the live inventory view: never hide a newly-created
+    // station just because its province is not among the currently selected
+    // province layers. Unknown/out-of-layer cities receive the normal auto slot.
+    return stationRecords();
   }
 
   function stationCityAnchor(value) {
@@ -7133,16 +7132,23 @@ function renderTable(moduleKey, data) {
     function onDown(event) {
       if (event.target.closest('[data-map-zoom]')) return;
       map.dataset.active = '1';
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2) {
-        pan = null;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+
+      if (pointers.size >= 2 && Array.from(pointers.values()).every(function (point) { return point.type === 'touch'; })) {
         const list = Array.from(pointers.values());
-        pinch = {
-          distance: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y),
-          scale: state.scale
-        };
+        const midX = (list[0].x + list[1].x) / 2;
+        pan = { twoFinger: true, midX: midX, startX: state.vx };
+        pinch = null;
+        map.classList.add('is-panning');
+        pointers.forEach(function (_, pointerId) {
+          try { map.setPointerCapture(pointerId); } catch (error) { /* optional */ }
+        });
         return;
       }
+
+      // On touch screens a one-finger gesture belongs to the document scroller.
+      // Keep mouse dragging available for desktop map positioning.
+      if (event.pointerType === 'touch') return;
       if (event.target.closest('[data-station-id]')) return;
       pan = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: state.vx, startY: state.vy };
       map.classList.add('is-panning');
@@ -7150,20 +7156,19 @@ function renderTable(moduleKey, data) {
     }
 
     function onMove(event) {
-      if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pinch && pointers.size === 2) {
+      if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+      if (pan && pan.twoFinger && pointers.size >= 2) {
         const list = Array.from(pointers.values());
-        const distance = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
-        if (pinch.distance > 0) {
-          const midX = (list[0].x + list[1].x) / 2;
-          const midY = (list[0].y + list[1].y) / 2;
-          zoomTo(pinch.scale * (distance / pinch.distance), midX, midY);
-        }
+        const midX = (list[0].x + list[1].x) / 2;
+        const rect = getCachedRect();
+        if (!rect.width) return;
+        const s = spans();
+        // Two-finger horizontal movement pans the map; it deliberately does not zoom.
+        state.vx = pan.startX - (midX - pan.midX) / rect.width * s.x;
+        apply();
         return;
       }
-      if (!pan || pan.id !== event.pointerId) return;
-      // کشیدن پس‌زمینه = جابه‌جایی پنجرهٔ دیده‌شده در واحد نقشه (۰–۱۰۰)؛
-      // یک پیکسل صفحه در حالت زوم به جابه‌جایی ریزتر بر نقشه تبدیل می‌شود.
+      if (!pan || pan.twoFinger || pan.id !== event.pointerId) return;
       const rect = getCachedRect();
       if (!rect.width || !rect.height) return;
       const s = spans();
@@ -7174,8 +7179,10 @@ function renderTable(moduleKey, data) {
 
     function onUp(event) {
       pointers.delete(event.pointerId);
-      if (pointers.size < 2) pinch = null;
-      if (pan && pan.id === event.pointerId) {
+      if (pan && pan.twoFinger && pointers.size < 2) {
+        pan = null;
+        map.classList.remove('is-panning');
+      } else if (pan && !pan.twoFinger && pan.id === event.pointerId) {
         pan = null;
         map.classList.remove('is-panning');
       }
@@ -7229,7 +7236,7 @@ function renderTable(moduleKey, data) {
     let drag = null;
     map.addEventListener('pointerdown', function (event) {
       const node = event.target.closest('[data-station-id]');
-      if (!node || readOnly) return;
+      if (!node || readOnly || event.pointerType === 'touch') return;
       drag = { node: node, id: node.dataset.stationId, branchIndex: Number(node.dataset.branchIndex || 0), x: 0, y: 0, moved: false };
       node.classList.add('is-dragging');
       try { node.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
