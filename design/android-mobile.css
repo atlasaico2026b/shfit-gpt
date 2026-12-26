@@ -459,7 +459,11 @@
 /* A single finger is reserved for native vertical page scrolling. */
 @media (pointer: coarse) and (max-width: 1024px) {
   .station-map,
-  .station-map-frame {
+  .station-map-frame,
+  .station-node {
+    /* Marker nodes used to keep touch-action:none for drag-and-drop. Mobile
+       single-finger gestures now belong to page scrolling; two-finger pan is
+       handled by the map pointer controller. */
     touch-action: pan-y !important;
   }
 }
