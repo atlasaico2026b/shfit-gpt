@@ -176,6 +176,7 @@ assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!import
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
 assert.match(mobileCss, /touch-action:\s*pan-y\s*!important/);
+assert.match(mobileCss, /\.station-node\s*\{[\s\S]{0,260}touch-action:\s*pan-y\s*!important/);
 assert.match(modules, /Two-finger horizontal movement pans the map; it deliberately does not zoom/);
 assert.match(modules, /if \(event\.pointerType === 'touch'\) return/);
 assert.match(modules, /function stationMapRecords\(\)[\s\S]*?return stationRecords\(\);/);
