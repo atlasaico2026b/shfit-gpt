@@ -315,7 +315,7 @@
 /* ── v1.2.3: fixed application viewport with persistent bottom navigation ──
    The header + shell form the upper application pane; the menu is a permanent
    lower dock. Only the shell scrolls, so navigation never leaves the viewport. */
-@media (max-width: 780px) {
+@media (max-width: 780px), (orientation: landscape) and (max-width: 1024px) and (max-height: 620px) {
   html, body {
     width: 100% !important;
     height: 100% !important;
@@ -426,15 +426,15 @@
 }
 
 /* Content-aware quick actions: fill each row without fixed empty grid slots. */
-@media (max-width: 780px) {
+@media (max-width: 780px), (orientation: landscape) and (max-width: 1024px) and (max-height: 620px) {
   #dashboardQuickAdd .quick-add-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     grid-auto-flow: row dense !important;
-    grid-auto-rows: minmax(66px, auto) !important;
+    grid-auto-rows: minmax(clamp(64px, 10vw, 82px), auto) !important;
     align-items: stretch !important;
     justify-items: stretch !important;
-    gap: clamp(5px, 1.5vw, 9px) !important;
+    width: 100% !important;\n    min-width: 0 !important;\n    gap: clamp(5px, 1.5vw, 9px) !important;
   }
   #dashboardQuickAdd .quick-add-btn {
     width: 100% !important;
