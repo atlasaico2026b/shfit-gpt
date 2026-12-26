@@ -45,15 +45,25 @@ for (const viewport of VIEWPORTS) {
       test('quick registration uses a fluid, gap-filling icon grid', async ({ page }) => {
         const grid = page.locator('#dashboardQuickAdd .quick-add-grid');
         await expect(grid).toBeVisible();
-        const layout = await grid.evaluate((el) => ({
-          columns: getComputedStyle(el).gridTemplateColumns.split(/\\s+/).length,
-          flow: getComputedStyle(el).gridAutoFlow,
-          buttons: Array.from(el.querySelectorAll('.quick-add-btn')).map((button) => {
-            const rect = button.getBoundingClientRect();
-            return { width: rect.width, height: rect.height };
-          }),
-        }));
-        expect(layout.columns).toBe(3);
+        const layout = await grid.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return {
+            columns: style.gridTemplateColumns.split(/\\s+/).length,
+            display: style.display,
+            template: style.gridTemplateColumns,
+            width: rect.width,
+            parentWidth: el.parentElement.getBoundingClientRect().width,
+            media: matchMedia('(max-width: 780px)').matches,
+            inline: el.getAttribute('style'),
+            flow: style.gridAutoFlow,
+            buttons: Array.from(el.querySelectorAll('.quick-add-btn')).map((button) => {
+              const box = button.getBoundingClientRect();
+              return { width: box.width, height: box.height };
+            }),
+          };
+        });
+        expect(layout.columns, JSON.stringify(layout)).toBe(3);
         expect(layout.flow).toContain('dense');
         expect(layout.buttons.length).toBeGreaterThan(2);
         expect(layout.buttons.every((button) => button.width > 0 && button.height >= 60)).toBe(true);
@@ -194,14 +204,24 @@ for (const viewport of VIEWPORTS) {
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
         const card = page.locator('#dashboardQuickAdd');
         await card.scrollIntoViewIfNeeded();
-        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = 0; });
+        const shell = page.locator('body > main.shell');
+        await shell.evaluate((el) => { el.scrollTop = 0; });
         const rect = await card.boundingBox();
         expect(rect).not.toBeNull();
         expect(rect.y).toBeGreaterThanOrEqual(0);
         expect(rect.y).toBeLessThan(viewport.height);
-        await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 60));
-        await page.mouse.wheel(0, 320);
-        await expect.poll(() => page.locator('body > main.shell').evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + Math.min(rect.height / 2, 60), id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + Math.min(rect.height / 2, 60) - 120, id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
+        await cdp.detach();
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {
