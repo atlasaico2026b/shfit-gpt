@@ -15,10 +15,17 @@ const app = read('app.js').replace(/\r\n/g, '\n');
 const modules = read('modules.js');
 const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
+const iconGenerator = read('tools/generate-android-icons.py');
+const iconColors = read('android/app/src/main/res/values/colors.xml');
+const phonebookCss = read('design/phonebook.css');
+const modalCss = read('design/modals-export.css');
+const themeSwitch = read('design/theme-switch.js');
+const officeSkin = read('design/skins/office-light.css');
+const serviceWorker = read('sw.js');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
-assert.match(gradle, /versionCode 9/);
-assert.ok(gradle.includes("versionName '1.2.1'"));
+assert.match(gradle, /versionCode 13/);
+assert.ok(gradle.includes("versionName '1\.2\.5'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
@@ -133,3 +140,100 @@ assert.match(activity, /showErrorSurface/, 'WebView shows a recoverable error su
 assert.match(activity, /webView\.destroy\(\)/, 'WebView is destroyed in Activity onDestroy (no leaked native buffer)');
 assert.match(activity, /assetLoader\s*=\s*null/, 'WebViewAssetLoader reference is cleared in Activity onDestroy');
 
+
+
+// ── v1.2.3 responsive layout, station map and overlay regression guards ────
+const mobileLandscapeCss = read('design/android-mobile.css');
+const stationMapCss = read('design/stations.css');
+const settingsViewCss = read('design/settings-view.css');
+const formOverlaySource = read('modules.js');
+assert.match(gradle, /versionCode 13/);
+assert.ok(gradle.includes("versionName '1.2.5'"));
+assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
+assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
+assert.match(mobileLandscapeCss, /reference-group-body\s*\{/);
+assert.match(stationMapCss, /aspect-ratio:\s*var\(--station-map-ratio/);
+assert.match(settingsViewCss, /reference-group-body\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,1fr\)\s*!important/);
+assert.match(formOverlaySource, /closeJalaliPopover\(\);\s*closeOpenCombos\(\);/);
+assert.match(formOverlaySource, /function openJalaliPopover\(wrap, opener\)[\s\S]{0,180}closeOpenCombos\(\);/);
+console.log('Android 1.2.3 landscape, map geometry and exclusive-overlay guards passed.');
+
+
+// ── Theme-two nested list overlay scroll isolation ────────────────────────────
+const themeTwoSource = read('theme-two.js');
+const optionManagerCss = read('design/option-manager.css');
+assert.match(mobileLandscapeCss, /body\s*\{[\s\S]{0,180}display:\s*flex\s*!important/);
+assert.match(mobileLandscapeCss, /\.app-menu-nav\s*\{[\s\S]{0,240}flex-wrap:\s*nowrap\s*!important/);
+assert.match(themeTwoSource, /function closeManager\(\)[\s\S]{0,250}atlas-option-manager-open/);
+assert.match(themeTwoSource, /function openManager\(\)[\s\S]{0,280}atlas-option-manager-open/);
+assert.match(optionManagerCss, /\.atlas-option-manager-body\s*\{[\s\S]{0,320}overscroll-behavior:\s*contain/);
+assert.match(optionManagerCss, /html\.atlas-option-manager-open,[\s\S]{0,120}overflow:\s*hidden\s*!important/);
+console.log('Theme-two option manager scroll isolation checks passed.');
+
+
+assert.match(formOverlaySource, /if \(combinedPanel === panel\) combinedPanel = null/);
+assert.match(formOverlaySource, /if \(combinedPanel\.hidden\)\s*\{\s*combinedPanel = null;/);
+console.log('Closed combo panels cannot be resurrected by document scroll.');
+
+
+// ── v1.2.3 bottom dock, map gestures, station inventory and native intents ──
+assert.match(gradle, /versionCode 13/);
+assert.ok(gradle.includes("versionName '1.2.5'"));
+assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!important/);
+assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
+assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
+assert.match(mobileCss, /touch-action:\s*none\s*!important/);
+assert.match(modules, /startDistance/);
+assert.match(modules, /state\.vy = pan\.anchorY/);
+assert.match(modules, /state\.scale = Math\.min\(maxScale/);
+assert.match(modules, /scrollElement\.scrollTop = Math\.max/);
+assert.match(modules, /event\.__atlasMapGestureMoved/);
+assert.match(modules, /if \(pointerType === 'touch'\) \{/);
+assert.match(modules, /singleTouch:\s*true/);
+assert.match(modules, /function stationMapRecords\(\)[\s\S]{0,700}return stationRecords\(\);/);
+assert.match(activity, /Intent\.ACTION_DIAL/);
+assert.match(activity, /Intent\.ACTION_SENDTO/);
+assert.match(activity, /smsto:/);
+assert.doesNotMatch(activity, /android\.permission\.(CALL_PHONE|SEND_SMS)/);
+assert.match(read('.github/workflows/android-apk.yml'), /generate-android-icons\.py/);
+assert.match(read('tools/generate-android-icons.py'), /design.*icons.*atlas-shift-logo\.png/);
+assert.match(mobileCss, /@media \(max-width: 1024px\)[\s\S]*?body > aside\.app-menu/);
+assert.match(modules, /const view=currentView\|\|window\.ATLAS_CURRENT_VIEW/);
+assert.match(modules, /if\(moduleKey==='stations'&&section\) render\('stations',section\)/);
+assert.match(activity, /shouldOverrideUrlLoading\(WebView view, String url\)/);
+assert.match(activity, /message\.putExtra\("sms_body", body\)/);
+console.log('Android 1.2.5 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
+
+ // Launcher icons use a white backing on legacy Android and a transparent adaptive foreground.
+assert.match(iconGenerator, /\(0, 0, 0, 0\) if foreground else \(255, 255, 255, 255\)/);
+assert.match(iconColors, /launcher_background">#FFFFFF/);
+assert.match(phonebookCss, /\.atlas-pb-modal \.atlas-pb-actions\{position:sticky;bottom:0/);
+assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
+assert.match(modalCss, /inset: 0 0 calc\(51px \+ env\(safe-area-inset-bottom/);
+assert.match(modalCss, /position: sticky;[\s\S]{0,80}bottom: 0/);
+console.log('White launcher background, visible phonebook actions and mobile dialog bounds checks passed.');
+
+// ── v1.2.5: touch long-press map editing, reliable native SMS, office palette ──
+assert.match(gradle, /versionCode 13/);
+assert.ok(gradle.includes("versionName '1.2.5'"));
+assert.match(modules, /touchPress\.started\s*=\s*true/);
+assert.match(modules, /map\._atlasStationDragActive\s*=\s*true/);
+assert.match(modules, /},\s*1000\)/, 'station marker dragging starts after a one-second hold');
+assert.match(modules, /clearTouchPress\(event\.pointerId,\s*false\)/);
+assert.match(app, /href="smsto:'\+encodeURIComponent\(smsNumber\)/);
+assert.match(modules, /href="smsto:'\s*\+\s*encodeURIComponent\(dial\)/);
+assert.match(activity, /getEncodedSchemeSpecificPart\(\)/);
+assert.match(activity, /extractSmsBody\(encodedPart\)/);
+assert.match(activity, /static String extractSmsBody\(String encodedSchemeSpecificPart\)/);
+assert.match(activity, /Uri\.decode\(encodedValue\)/);
+assert.doesNotMatch(activity, /uri\.getQueryParameter\("body"\)/);
+assert.match(themeSwitch, /'office-light'/);
+assert.match(html, /data-app-theme="office-light"/);
+assert.match(officeSkin, /--bg:\s*#f3f6fa/);
+assert.match(officeSkin, /--panel:\s*#ffffff/);
+assert.match(modalCss, /calc\(51px \+ env\(safe-area-inset-bottom/);
+assert.ok(modalCss.includes('.atlas-pb-modal.atlas-modal-backdrop') && modalCss.includes('calc(59px + env(safe-area-inset-bottom, 0px)) 0;'), 'phonebook dialog has its own dock-safe bottom inset');
+assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
+assert.match(serviceWorker, /atlas-shift-v215-phonebook-dock-fit/);
+assert.match(serviceWorker, /design\/skins\/office-light\.css/);
+console.log('Android 1.2.5 long-press map positioning, native SMS URI parsing, office-light skin and tight modal-to-dock spacing checks passed.');

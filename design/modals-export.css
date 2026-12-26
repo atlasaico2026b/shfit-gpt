@@ -162,7 +162,10 @@
 
 /* نوار دکمه‌ها بیرون از ناحیهٔ اسکرول است: همیشه دیده می‌شود و به لبه‌ها می‌چسبد. */
 .atlas-modal .module-form-actions {
-  position: static;
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin-top: auto;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -183,7 +186,7 @@
 @media (max-width: 640px) {
   .atlas-modal-backdrop {
     align-items: flex-start;
-    padding: 8px;
+    padding: 4px;
   }
 
   .atlas-modal {
@@ -534,5 +537,35 @@
 
   .range-report-toolbar > .primary-btn {
     flex: 1 1 100%;
+  }
+}
+
+
+/* Mobile bottom navigation occupies a permanent lower pane. Keep every
+   registration dialog entirely inside the usable area above that dock. */
+@media (max-width: 1024px) {
+  .atlas-modal-backdrop {
+    inset: 0 0 calc(51px + env(safe-area-inset-bottom, 0px)) 0;
+    z-index: 120;
+    padding: 4px;
+  }
+
+  .atlas-modal {
+    max-height: calc(100% - 8px) !important;
+  }
+
+  .atlas-modal .module-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-top: auto;
+    background: var(--panel-2);
+    box-shadow: 0 -8px 18px rgba(0, 0, 0, .18);
+  }
+
+  /* Phonebook dialog has a taller body and sits a little higher so its
+     sticky contact actions never touch the permanent bottom navigation. */
+  .atlas-pb-modal.atlas-modal-backdrop {
+    inset: 0 0 calc(59px + env(safe-area-inset-bottom, 0px)) 0;
   }
 }
