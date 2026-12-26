@@ -42,24 +42,48 @@ for (const viewport of VIEWPORTS) {
         await prepare(page, viewport, theme);
       });
 
-      test('quick registration uses a compact three-column grid', async ({ page }) => {
+      test('quick registration uses a fluid, gap-filling icon grid', async ({ page }) => {
         const grid = page.locator('#dashboardQuickAdd .quick-add-grid');
         await expect(grid).toBeVisible();
-        const columns = await grid.evaluate((el) =>
-          getComputedStyle(el).gridTemplateColumns.split(/\s+/).length
-        );
-        expect(columns).toBe(3);
+        const layout = await grid.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return {
+            columns: style.gridTemplateColumns.split(/\s+/).length,
+            display: style.display,
+            template: style.gridTemplateColumns,
+            width: rect.width,
+            parentWidth: el.parentElement.getBoundingClientRect().width,
+            media: matchMedia('(max-width: 780px)').matches,
+            inline: el.getAttribute('style'),
+            flow: style.gridAutoFlow,
+            buttons: Array.from(el.querySelectorAll('.quick-add-btn')).map((button) => {
+              const box = button.getBoundingClientRect();
+              return { width: box.width, height: box.height };
+            }),
+          };
+        });
+        expect(layout.columns, JSON.stringify(layout)).toBe(3);
+        expect(layout.flow).toContain('dense');
+        expect(layout.buttons.length).toBeGreaterThan(2);
+        expect(layout.buttons.every((button) => button.width > 0 && button.height >= 60)).toBe(true);
+        expect(Math.max(...layout.buttons.map((button) => button.width)) -
+          Math.min(...layout.buttons.map((button) => button.width))).toBeLessThan(3);
       });
 
-      test('navigation, header and page content occupy separate vertical bands', async ({ page }) => {
+      test('app viewport scrolls above a persistent bottom navigation dock', async ({ page }) => {
         const menu = await page.locator('body > .app-menu').boundingBox();
         const header = await page.locator('body > header.topbar').boundingBox();
         const shell = await page.locator('body > main.shell').boundingBox();
         expect(menu).not.toBeNull();
         expect(header).not.toBeNull();
         expect(shell).not.toBeNull();
-        expect(menu.y + menu.height).toBeLessThanOrEqual(header.y + 3);
         expect(header.y + header.height).toBeLessThanOrEqual(shell.y + 3);
+        expect(shell.y + shell.height).toBeLessThanOrEqual(menu.y + 3);
+        expect(menu.y + menu.height).toBeGreaterThanOrEqual(viewport.height - 2);
+        const before = menu.y;
+        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await expect.poll(async () => (await page.locator('body > .app-menu').boundingBox()).y).toBe(before);
       });
 
       test('dashboard map, station marker and details remain visible', async ({ page }) => {
@@ -113,14 +137,76 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
       });
 
-      test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
-        const card = page.locator('#dashboard .widget[data-widget="roster"]');
-        const rect = await card.boundingBox();
+      test('one-finger map swipe scrolls the app; two fingers pan horizontally without zooming', async ({ page }) => {
+        const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
+        const shell = page.locator('body > main.shell');
+        await expect(map).toBeVisible();
+        await map.scrollIntoViewIfNeeded();
+        await map.locator('[data-map-zoom="in"]').click();
+        const rect = await map.boundingBox();
         expect(rect).not.toBeNull();
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 100));
-        await page.mouse.wheel(0, 320);
-        await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(0);
+        const beforeScroll = await shell.evaluate((el) => ({
+          top: el.scrollTop,
+          max: el.scrollHeight - el.clientHeight,
+        }));
+        expect(beforeScroll.max).toBeGreaterThan(0);
+        const cdp = await page.context().newCDPSession(page);
+        const x = rect.x + rect.width / 2;
+        // Keep both touch points inside the short landscape viewport.
+        const y = Math.max(rect.y + 10, Math.min(rect.y + 60, viewport.height - 130));
+        const moveY = beforeScroll.top < beforeScroll.max - 20 ? y - 100 : y + 100;
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart', touchPoints: [{ x, y, id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove', touchPoints: [{ x, y: moveY, id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).not.toBe(beforeScroll.top);
+        await cdp.detach();
+
+        const before = await map.evaluate((el) => ({
+          x: el._atlasZoom.state.vx,
+          scale: el._atlasZoom.state.scale,
+        }));
+        await map.evaluate((el) => {
+          const dispatch = (type, id, px, py) => el.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
+            clientX: px, clientY: py, buttons: type === 'pointerup' ? 0 : 1,
+          }));
+          dispatch('pointerdown', 1, 160, 180);
+          dispatch('pointerdown', 2, 240, 180);
+          dispatch('pointermove', 1, 120, 180);
+          dispatch('pointermove', 2, 200, 180);
+          dispatch('pointerup', 1, 120, 180);
+          dispatch('pointerup', 2, 200, 180);
+        });
+        const afterTwo = await map.evaluate((el) => ({
+          x: el._atlasZoom.state.vx,
+          scale: el._atlasZoom.state.scale,
+        }));
+        expect(afterTwo.x).not.toBeCloseTo(before.x, 3);
+        expect(afterTwo.scale).toBeCloseTo(before.scale, 3);
+      });
+
+      test('stations added in the management view appear on its own map', async ({ page }) => {
+        await page.evaluate(async () => {
+          const data = window.ATLAS_MODULES.getData();
+          data.stations.push({
+            id: 'stations-view-live-map-test',
+            name: 'ایستگاه نقشه منو',
+            placeType: 'ایستگاه عملیاتی',
+            place: 'محل آزمایشی',
+            city: 'اصفهان',
+            province: 'isfahan',
+            status: 'فعال',
+            branches: [{ line: 'خط آزمایش منو', order: 1 }],
+          });
+          await window.ATLAS_MODULES.saveNow();
+        });
+        await page.locator('.app-menu-item[data-route-view="stations"]').click();
+        await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'stations');
+        await expect(page.locator('#sectionView [data-station-map] .station-node[data-station-id="stations-view-live-map-test"]')).toBeVisible();
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {

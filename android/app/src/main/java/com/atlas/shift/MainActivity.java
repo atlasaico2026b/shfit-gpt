@@ -19,6 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -95,10 +96,45 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                // Only allow the embedded app origin; anything else is dropped.
+                // Keep local app assets inside the WebView.
                 if ("appassets.androidplatform.net".equals(uri.getHost())) {
                     return false;
                 }
+
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                try {
+                    if ("tel".equals(scheme)) {
+                        // ACTION_DIAL opens the native dialer with the number filled in.
+                        // It intentionally does not place a call or require CALL_PHONE.
+                        Intent dial = new Intent(Intent.ACTION_DIAL, uri);
+                        startActivity(dial);
+                        return true;
+                    }
+                    if ("sms".equals(scheme) || "smsto".equals(scheme) ||
+                            "mms".equals(scheme) || "mmsto".equals(scheme)) {
+                        // ACTION_SENDTO opens the user's default messaging app.
+                        // No SMS permission is needed because the user reviews/sends it there.
+                        String recipient = uri.getSchemeSpecificPart();
+                        if (recipient == null) recipient = "";
+                        int query = recipient.indexOf('?');
+                        if (query >= 0) recipient = recipient.substring(0, query);
+                        Uri messageUri = Uri.parse("smsto:" + recipient);
+                        Intent message = new Intent(Intent.ACTION_SENDTO, messageUri);
+                        startActivity(message);
+                        return true;
+                    }
+                } catch (android.content.ActivityNotFoundException exception) {
+                    Toast.makeText(MainActivity.this,
+                        "برنامهٔ تماس یا پیام‌رسان پیش‌فرض در دستگاه پیدا نشد.",
+                        Toast.LENGTH_LONG).show();
+                    return true;
+                } catch (Exception exception) {
+                    Toast.makeText(MainActivity.this,
+                        "بازکردن برنامهٔ تماس یا پیام‌رسان ممکن نشد.",
+                        Toast.LENGTH_LONG).show();
+                    return true;
+                }
+                // Do not let arbitrary external schemes navigate the trusted WebView.
                 return true;
             }
         });
