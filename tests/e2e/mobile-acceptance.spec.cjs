@@ -205,6 +205,9 @@ for (const viewport of VIEWPORTS) {
           await button.click();
           await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
         }
+        // A subsequent scroll must not reopen a panel that was already closed.
+        await page.evaluate(() => document.dispatchEvent(new Event('scroll', { bubbles: true })));
+        await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
 
         await dateButton.click();
         await expect(page.locator('.jalali-popover')).toBeVisible();
