@@ -76,6 +76,54 @@ for (const viewport of VIEWPORTS) {
         await expect.poll(async () => (await page.locator('body > .app-menu').boundingBox()).y).toBe(before);
       });
 
+      test('phonebook contact editor keeps phone fields and save controls accessible above the bottom dock', async ({ page }) => {
+        await page.locator('.app-menu-item[href*="view=phonebook"]').click();
+        await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'phonebook');
+        await page.locator('#atlasPbNew').click();
+
+        const modal = page.locator('.atlas-pb-modal:not([hidden])');
+        await expect(modal).toBeVisible();
+        const body = modal.locator('.atlas-modal-body');
+        const phoneRows = modal.locator('#atlasPbPhoneRows');
+        const actions = modal.locator('.atlas-pb-actions');
+        await expect(phoneRows).toBeAttached();
+        await body.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await expect(phoneRows).toBeInViewport();
+        await expect(actions.locator('button[type="submit"]')).toBeVisible();
+        await expect(actions.locator('#atlasPbCancel')).toBeVisible();
+
+        const bounds = await modal.evaluate((el) => {
+          const dock = document.querySelector('body > aside.app-menu');
+          const actionsRect = el.querySelector('.atlas-pb-actions').getBoundingClientRect();
+          const dockRect = dock.getBoundingClientRect();
+          const modalRect = el.getBoundingClientRect();
+          return { modalBottom: modalRect.bottom, dockTop: dockRect.top,
+            actionsBottom: actionsRect.bottom, actionsTop: actionsRect.top };
+        });
+        expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+        expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+      });
+
+      test('employee registration dialog and action buttons stay above the bottom dock', async ({ page }) => {
+        await page.locator('.app-menu-item[href*="view=employees"]').click();
+        await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'employees');
+        await page.locator('#sectionView [data-module-action="new"]').click();
+        const backdrop = page.locator('.atlas-modal-backdrop[data-modal-backdrop]:visible');
+        const dialog = backdrop.locator('.atlas-modal');
+        const actions = backdrop.locator('.module-form-actions').last();
+        await expect(dialog).toBeVisible();
+        await expect(actions.locator('button[data-module-action="cancel"]')).toBeVisible();
+        await expect(actions.locator('button[type="submit"]')).toBeVisible();
+        const bounds = await backdrop.evaluate((el) => {
+          const dock = document.querySelector('body > aside.app-menu').getBoundingClientRect();
+          const modal = el.querySelector('.atlas-modal').getBoundingClientRect();
+          const actions = el.querySelector('.module-form-actions:last-of-type').getBoundingClientRect();
+          return { modalBottom: modal.bottom, dockTop: dock.top, actionsBottom: actions.bottom };
+        });
+        expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+        expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+      });
+
       test('dashboard map, station marker and details remain visible', async ({ page }) => {
         await page.evaluate(async () => {
           const data = window.ATLAS_MODULES.getData();
