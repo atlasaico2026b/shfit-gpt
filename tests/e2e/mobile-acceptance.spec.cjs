@@ -42,24 +42,38 @@ for (const viewport of VIEWPORTS) {
         await prepare(page, viewport, theme);
       });
 
-      test('quick registration uses a compact three-column grid', async ({ page }) => {
+      test('quick registration uses a fluid, gap-filling icon grid', async ({ page }) => {
         const grid = page.locator('#dashboardQuickAdd .quick-add-grid');
         await expect(grid).toBeVisible();
-        const columns = await grid.evaluate((el) =>
-          getComputedStyle(el).gridTemplateColumns.split(/\s+/).length
-        );
-        expect(columns).toBe(3);
+        const layout = await grid.evaluate((el) => ({
+          columns: getComputedStyle(el).gridTemplateColumns.split(/\\s+/).length,
+          flow: getComputedStyle(el).gridAutoFlow,
+          buttons: Array.from(el.querySelectorAll('.quick-add-btn')).map((button) => {
+            const rect = button.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+          }),
+        }));
+        expect(layout.columns).toBeGreaterThanOrEqual(2);
+        expect(layout.flow).toContain('dense');
+        expect(layout.buttons.length).toBeGreaterThan(2);
+        expect(layout.buttons.every((button) => button.width > 0 && button.height >= 60)).toBe(true);
+        expect(Math.max(...layout.buttons.map((button) => button.width)) -
+          Math.min(...layout.buttons.map((button) => button.width))).toBeLessThan(3);
       });
 
-      test('navigation, header and page content occupy separate vertical bands', async ({ page }) => {
+      test('app viewport scrolls above a persistent bottom navigation dock', async ({ page }) => {
         const menu = await page.locator('body > .app-menu').boundingBox();
         const header = await page.locator('body > header.topbar').boundingBox();
         const shell = await page.locator('body > main.shell').boundingBox();
         expect(menu).not.toBeNull();
         expect(header).not.toBeNull();
         expect(shell).not.toBeNull();
-        expect(menu.y + menu.height).toBeLessThanOrEqual(header.y + 3);
         expect(header.y + header.height).toBeLessThanOrEqual(shell.y + 3);
+        expect(shell.y + shell.height).toBeLessThanOrEqual(menu.y + 3);
+        expect(menu.y + menu.height).toBeGreaterThanOrEqual(viewport.height - 2);
+        const before = menu.y;
+        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+        await expect.poll(async () => (await page.locator('body > .app-menu').boundingBox()).y).toBe(before);
       });
 
       test('dashboard map, station marker and details remain visible', async ({ page }) => {
@@ -111,6 +125,70 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.station-info-modal')).toBeVisible();
         await expect(page.locator('.station-info-modal')).toContainText('ایستگاه آزمایش');
         await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
+      });
+
+      test('one touch does not pan the map; two touches pan horizontally without zooming', async ({ page }) => {
+        const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
+        await expect(map).toBeVisible();
+        await map.locator('[data-map-zoom="in"]').click();
+        const before = await map.evaluate((el) => ({
+          x: el._atlasZoom.state.vx,
+          scale: el._atlasZoom.state.scale,
+        }));
+        await map.evaluate((el) => {
+          const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
+            clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
+          }));
+          dispatch('pointerdown', 1, 150, 150);
+          dispatch('pointermove', 1, 80, 150);
+          dispatch('pointerup', 1, 80, 150);
+        });
+        const afterOne = await map.evaluate((el) => ({
+          x: el._atlasZoom.state.vx,
+          scale: el._atlasZoom.state.scale,
+        }));
+        expect(afterOne.x).toBeCloseTo(before.x, 3);
+        expect(afterOne.scale).toBeCloseTo(before.scale, 3);
+
+        await map.evaluate((el) => {
+          const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
+            clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
+          }));
+          dispatch('pointerdown', 1, 160, 180);
+          dispatch('pointerdown', 2, 240, 180);
+          dispatch('pointermove', 1, 120, 180);
+          dispatch('pointermove', 2, 200, 180);
+          dispatch('pointerup', 1, 120, 180);
+          dispatch('pointerup', 2, 200, 180);
+        });
+        const afterTwo = await map.evaluate((el) => ({
+          x: el._atlasZoom.state.vx,
+          scale: el._atlasZoom.state.scale,
+        }));
+        expect(afterTwo.x).not.toBeCloseTo(afterOne.x, 3);
+        expect(afterTwo.scale).toBeCloseTo(before.scale, 3);
+      });
+
+      test('stations added in the management view appear on its own map', async ({ page }) => {
+        await page.evaluate(async () => {
+          const data = window.ATLAS_MODULES.getData();
+          data.stations.push({
+            id: 'stations-view-live-map-test',
+            name: 'ایستگاه نقشه منو',
+            placeType: 'ایستگاه عملیاتی',
+            place: 'محل آزمایشی',
+            city: 'اهواز',
+            province: 'khuzestan',
+            status: 'فعال',
+            branches: [{ line: 'خط آزمایش منو', order: 1 }],
+          });
+          await window.ATLAS_MODULES.saveNow();
+        });
+        await page.locator('.app-menu-item[data-route-view="stations"]').click();
+        await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'stations');
+        await expect(page.locator('#sectionView [data-station-map] .station-node[data-station-id="stations-view-live-map-test"]')).toBeVisible();
       });
 
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
