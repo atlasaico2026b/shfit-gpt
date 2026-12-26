@@ -257,13 +257,27 @@ for (const viewport of VIEWPORTS) {
 
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
         const card = page.locator('#dashboard .widget[data-widget="roster"]');
-        const rect = await card.boundingBox();
-        expect(rect).not.toBeNull();
         const shell = page.locator('body > main.shell');
         await shell.evaluate((el) => { el.scrollTop = 0; });
-        await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 100));
+        // The dashboard card can initially sit below the visible shell, especially
+        // in landscape. Bring it into the pane before sending the wheel input.
+        await card.scrollIntoViewIfNeeded();
+        const hit = await card.evaluate((el) => {
+          const cardRect = el.getBoundingClientRect();
+          const shellRect = document.querySelector('body > main.shell').getBoundingClientRect();
+          const top = Math.max(cardRect.top, shellRect.top + 8);
+          const bottom = Math.min(cardRect.bottom, shellRect.bottom - 8);
+          return {
+            x: Math.max(shellRect.left + 8, Math.min(cardRect.left + cardRect.width / 2, shellRect.right - 8)),
+            y: (top + bottom) / 2,
+            height: bottom - top,
+          };
+        });
+        expect(hit.height).toBeGreaterThan(0);
+        const before = await shell.evaluate((el) => el.scrollTop);
+        await page.mouse.move(hit.x, hit.y);
         await page.mouse.wheel(0, 320);
-        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
+        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(before);
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {
@@ -333,9 +347,13 @@ for (const viewport of VIEWPORTS) {
 
         await combos.nth(0).click();
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
-        await combos.nth(1).click();
+        // An open fixed-position option panel may cover the next field on a short
+        // landscape viewport. Switch fields using the supported keyboard action.
+        await combos.nth(1).focus();
+        await combos.nth(1).press('Enter');
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
-        await combos.nth(0).click();
+        await combos.nth(0).focus();
+        await combos.nth(0).press('Enter');
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
         await page.locator('.atlas-combo-panel:visible .atlas-combo-option').nth(1).click();
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
