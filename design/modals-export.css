@@ -186,7 +186,7 @@
 @media (max-width: 640px) {
   .atlas-modal-backdrop {
     align-items: flex-start;
-    padding: 8px;
+    padding: 4px;
   }
 
   .atlas-modal {
@@ -545,13 +545,13 @@
    registration dialog entirely inside the usable area above that dock. */
 @media (max-width: 1024px) {
   .atlas-modal-backdrop {
-    inset: 0 0 calc(92px + env(safe-area-inset-bottom, 0px)) 0;
+    inset: 0 0 calc(60px + env(safe-area-inset-bottom, 0px)) 0;
     z-index: 120;
     padding: 8px;
   }
 
   .atlas-modal {
-    max-height: calc(100% - 16px) !important;
+    max-height: calc(100% - 8px) !important;
   }
 
   .atlas-modal .module-form-actions {
@@ -564,6 +564,6 @@
   }
 
   .atlas-pb-modal.atlas-modal-backdrop {
-    inset: 0 0 calc(92px + env(safe-area-inset-bottom, 0px)) 0;
+    inset: 0 0 calc(60px + env(safe-area-inset-bottom, 0px)) 0;
   }
 }
