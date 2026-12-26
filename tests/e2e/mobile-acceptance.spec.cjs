@@ -348,7 +348,7 @@ for (const viewport of VIEWPORTS) {
           await page.locator('.app-menu-item[data-route-view="settings"]').click();
           await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'settings');
           await page.locator('[data-settings-tab="appearance"]').click();
-          await page.locator('[data-app-theme="office-light"]').click();
+          await page.locator('button[data-app-theme="office-light"]').click();
           await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'office-light');
           const appearance = await page.evaluate(() => ({
             theme: localStorage.getItem('atlasShiftAppTheme'),
