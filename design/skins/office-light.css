@@ -1,0 +1,430 @@
+/* ATLAS SHIFT — clean office palette (white / ice blue / warm ivory)
+   This is an additive skin. It only applies when the user selects office-light;
+   the existing cloud-glass and theme-two appearance rules remain unchanged. */
+
+html[data-app-theme="office-light"] {
+  color-scheme: light;
+  --c-blue: #347fbd;
+  --c-blue-rgb: 52, 127, 189;
+  --c-cyan: #579fc7;
+  --c-cyan-rgb: 87, 159, 199;
+  --c-green: #258768;
+  --c-green-rgb: 37, 135, 104;
+  --c-yellow: #c28a24;
+  --c-yellow-rgb: 194, 138, 36;
+  --c-red: #c94b55;
+  --c-red-rgb: 201, 75, 85;
+  --c-orange: #c58a43;
+  --c-orange-rgb: 197, 138, 67;
+  --c-purple: #7181a7;
+  --c-purple-rgb: 113, 129, 167;
+  --c-pink: #bd7790;
+  --c-pink-rgb: 189, 119, 144;
+
+  --bg: #f3f6fa;
+  --bg2: #edf3f8;
+  --bg-deep: #e7eef5;
+  --bg-mid: #f7f9fc;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --panel-3: #edf3f8;
+  --rail-bg: #e9f1f7;
+  --rail-bg-rgb: 233, 241, 247;
+  --navy-rgb: 243, 246, 250;
+  --glass: #ffffff;
+  --glass-strong: #f7fafc;
+  --scrim: rgba(25, 45, 68, .28);
+  --line: rgba(65, 93, 122, .16);
+  --line-hi: rgba(65, 93, 122, .27);
+
+  --text: #25364a;
+  --text-bright: #18334e;
+  --muted: #64788d;
+  --accent: #347fbd;
+  --accent-rgb: 52, 127, 189;
+  --accent2: #c79656;
+  --accent2-rgb: 199, 150, 86;
+  --ok: #258768;
+  --ok-rgb: 37, 135, 104;
+  --warn: #b98220;
+  --warn-rgb: 185, 130, 32;
+  --danger: #c94b55;
+  --danger-rgb: 201, 75, 85;
+  --info: #347fbd;
+  --info-rgb: 52, 127, 189;
+  --attention: #c58a43;
+  --attention-rgb: 197, 138, 67;
+  --highlight: #bd7790;
+  --highlight-rgb: 189, 119, 144;
+  --special: #7181a7;
+  --special-rgb: 113, 129, 167;
+
+  --tone-1: #347fbd;
+  --tone-2: #258768;
+  --tone-3: #b98220;
+  --tone-4: #c58a43;
+  --tone-5: #bd7790;
+  --tone-6: #7181a7;
+  --tone-7: #4c8dbb;
+  --tone-8: #c94b55;
+  --tone-9: #579fc7;
+
+  --cloud-1-rgb: 177, 211, 235;
+  --cloud-2-rgb: 222, 206, 177;
+  --cloud-3-rgb: 197, 214, 230;
+  --cloud-opacity: .035;
+  --cloud-opacity-soft: .025;
+  --cloud-opacity-subtle: .02;
+  --shadow: 0 8px 26px rgba(34, 57, 82, .07);
+  --shadow-soft: 0 8px 22px rgba(34, 57, 82, .08);
+
+  --om-field-border: rgba(52, 127, 189, .28);
+  --om-field-border-soft: rgba(52, 127, 189, .18);
+  --om-accent-border: rgba(52, 127, 189, .35);
+  --om-gradient-from: rgba(117, 177, 220, .12);
+  --om-gradient-to: rgba(213, 192, 154, .10);
+  --om-scrim: rgba(35, 54, 74, .24);
+  --om-card-border: rgba(52, 127, 189, .24);
+  --om-card-from: #ffffff;
+  --om-card-to: #f5f8fb;
+  --om-shadow: 0 18px 48px rgba(34, 57, 82, .15);
+  --om-input-bg: #ffffff;
+  --om-delete-bg: rgba(201, 75, 85, .08);
+}
+
+html[data-app-theme="office-light"],
+html[data-app-theme="office-light"] body {
+  background: #f3f6fa;
+  color: #25364a;
+}
+
+html[data-app-theme="office-light"] body {
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.92), rgba(237,243,248,.96));
+  background-attachment: fixed;
+}
+
+html[data-app-theme="office-light"] body:before {
+  display: none !important;
+}
+
+html[data-app-theme="office-light"] body > .app-menu {
+  background: #e9f1f7 !important;
+  border-color: #d7e2ec !important;
+  box-shadow: 0 4px 18px rgba(35, 64, 92, .06) !important;
+}
+
+html[data-app-theme="office-light"] .app-menu-item {
+  color: #526a81 !important;
+}
+html[data-app-theme="office-light"] .app-menu-item:hover {
+  color: #245c8d !important;
+  background: #dceaf5 !important;
+}
+html[data-app-theme="office-light"] .app-menu-item.active {
+  color: #1d5e98 !important;
+  background: #d8eaf7 !important;
+  border-color: #b8d4e9 !important;
+  box-shadow: inset -3px 0 0 #347fbd !important;
+}
+html[data-app-theme="office-light"] .app-menu-item.active > span {
+  color: #ffffff !important;
+  background: #347fbd !important;
+  box-shadow: none !important;
+}
+
+html[data-app-theme="office-light"] body > header.topbar {
+  background: rgba(255,255,255,.96) !important;
+  border-bottom: 1px solid #dce5ee !important;
+  box-shadow: 0 2px 10px rgba(34,57,82,.035) !important;
+  backdrop-filter: blur(12px);
+}
+html[data-app-theme="office-light"] .brandtext b,
+html[data-app-theme="office-light"] h1,
+html[data-app-theme="office-light"] .module-page-head h2,
+html[data-app-theme="office-light"] .module-list-head h3,
+html[data-app-theme="office-light"] .module-form-head h3 {
+  color: #203b55 !important;
+  text-shadow: none !important;
+}
+html[data-app-theme="office-light"] .brandtext span,
+html[data-app-theme="office-light"] .hero p,
+html[data-app-theme="office-light"] .module-page-head p,
+html[data-app-theme="office-light"] .module-list-head p {
+  color: #687d91 !important;
+}
+
+html[data-app-theme="office-light"] .clock-pill,
+html[data-app-theme="office-light"] .icon-btn {
+  color: #36536e !important;
+  background: #f4f8fb !important;
+  border: 1px solid #dce6ef !important;
+  box-shadow: none !important;
+}
+
+html[data-app-theme="office-light"] #dashboardQuickAdd,
+html[data-app-theme="office-light"] .widget,
+html[data-app-theme="office-light"] .dashboard-controls,
+html[data-app-theme="office-light"] .range-toolbar,
+html[data-app-theme="office-light"] .range-report-toolbar,
+html[data-app-theme="office-light"] .module-wrap,
+html[data-app-theme="office-light"] .module-list-panel,
+html[data-app-theme="office-light"] .module-form-panel,
+html[data-app-theme="office-light"] .module-related-history,
+html[data-app-theme="office-light"] .module-report-card,
+html[data-app-theme="office-light"] .module-local-note,
+html[data-app-theme="office-light"] .module-summary-card,
+html[data-app-theme="office-light"] .module-metric,
+html[data-app-theme="office-light"] .settings-section,
+html[data-app-theme="office-light"] .settings-popover {
+  color: #25364a !important;
+  background: #ffffff !important;
+  border-color: #dce5ee !important;
+  box-shadow: 0 5px 18px rgba(34,57,82,.055) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-app-theme="office-light"] .widget:after {
+  display: none !important;
+}
+html[data-app-theme="office-light"] .widget-title h2,
+html[data-app-theme="office-light"] .widget-title strong {
+  color: #294660 !important;
+}
+html[data-app-theme="office-light"] .widget-title p,
+html[data-app-theme="office-light"] .widget-subtitle,
+html[data-app-theme="office-light"] .mini-stat-label {
+  color: #6b8095 !important;
+}
+html[data-app-theme="office-light"] .widget-icon {
+  color: #347fbd !important;
+  background: #eaf3fa !important;
+  border: 1px solid #d5e6f3 !important;
+  box-shadow: none !important;
+}
+html[data-app-theme="office-light"] .mini-stat,
+html[data-app-theme="office-light"] .range-chip {
+  color: #48647e !important;
+  background: #f2f6fa !important;
+  border-color: #dfe7ef !important;
+}
+html[data-app-theme="office-light"] .range-chip.active {
+  color: #ffffff !important;
+  background: #347fbd !important;
+  border-color: #347fbd !important;
+  box-shadow: none !important;
+}
+html[data-app-theme="office-light"] .big-number {
+  color: #214766 !important;
+  text-shadow: none !important;
+}
+
+html[data-app-theme="office-light"] .module-table {
+  border-color: #dce5ee !important;
+}
+html[data-app-theme="office-light"] .module-table th {
+  color: #335875 !important;
+  background: #eaf2f8 !important;
+  border-color: #d8e4ed !important;
+}
+html[data-app-theme="office-light"] .module-table td {
+  color: #2a3d50 !important;
+  background: #ffffff !important;
+  border-color: #e3eaf1 !important;
+}
+html[data-app-theme="office-light"] .module-table tbody tr:nth-child(even) td {
+  background: #f8fafc !important;
+}
+html[data-app-theme="office-light"] .module-table tbody tr:hover td {
+  background: #edf5fb !important;
+}
+html[data-app-theme="office-light"] .module-empty {
+  color: #687e93 !important;
+  background: #f7fafc !important;
+  border-color: #dce5ee !important;
+}
+
+html[data-app-theme="office-light"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-app-theme="office-light"] select,
+html[data-app-theme="office-light"] textarea,
+html[data-app-theme="office-light"] .atlas-option-add-input {
+  color: #25364a !important;
+  background: #ffffff !important;
+  border-color: #cbd9e6 !important;
+  color-scheme: light !important;
+}
+html[data-app-theme="office-light"] input::placeholder,
+html[data-app-theme="office-light"] textarea::placeholder {
+  color: #8192a3 !important;
+  opacity: 1;
+}
+html[data-app-theme="office-light"] select option {
+  color: #25364a !important;
+  background: #ffffff !important;
+}
+html[data-app-theme="office-light"] input:focus,
+html[data-app-theme="office-light"] select:focus,
+html[data-app-theme="office-light"] textarea:focus {
+  outline: 2px solid rgba(52,127,189,.16);
+  border-color: #6da4d0 !important;
+}
+html[data-app-theme="office-light"] input[type="checkbox"],
+html[data-app-theme="office-light"] input[type="radio"] {
+  accent-color: #347fbd;
+}
+
+html[data-app-theme="office-light"] .primary-btn {
+  color: #ffffff !important;
+  background: #347fbd !important;
+  border-color: #347fbd !important;
+  box-shadow: 0 3px 10px rgba(52,127,189,.14) !important;
+}
+html[data-app-theme="office-light"] .secondary-btn,
+html[data-app-theme="office-light"] .icon-btn,
+html[data-app-theme="office-light"] .module-contact-btn {
+  color: #365a78 !important;
+  background: #f1f6fa !important;
+  border-color: #d5e2ed !important;
+  box-shadow: none !important;
+}
+html[data-app-theme="office-light"] .secondary-btn:hover,
+html[data-app-theme="office-light"] .module-contact-btn:hover {
+  color: #1f5f96 !important;
+  background: #e6f1f8 !important;
+}
+
+html[data-app-theme="office-light"] .atlas-modal {
+  color: #25364a !important;
+  background: #ffffff !important;
+  border: 1px solid #d7e2ec !important;
+  box-shadow: 0 18px 50px rgba(27,48,70,.20) !important;
+}
+html[data-app-theme="office-light"] .atlas-modal-head,
+html[data-app-theme="office-light"] .atlas-modal-foot,
+html[data-app-theme="office-light"] .atlas-pb-actions {
+  color: #294660 !important;
+  background: #f7fafc !important;
+  border-color: #dce6ef !important;
+}
+html[data-app-theme="office-light"] .atlas-modal-head h3,
+html[data-app-theme="office-light"] .atlas-modal-head strong {
+  color: #203b55 !important;
+}
+html[data-app-theme="office-light"] .atlas-modal-backdrop {
+  background: rgba(27,48,70,.28) !important;
+}
+
+html[data-app-theme="office-light"] .atlas-pb-group {
+  background: #f8fbfd !important;
+  border-color: #dce6ef !important;
+  box-shadow: 0 4px 14px rgba(34,57,82,.045) !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-group-head {
+  color: #2d506d !important;
+  background: #edf5fa !important;
+  border-color: #d8e7f1 !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-card {
+  color: #25364a !important;
+  background: linear-gradient(110deg,#ffffff,#f8fbfd) !important;
+  border-color: #dce5ee !important;
+  box-shadow: 0 2px 8px rgba(34,57,82,.045) !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-card.is-from-employee {
+  background: #fffaf0 !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-name,
+html[data-app-theme="office-light"] .atlas-pb-chip-value,
+html[data-app-theme="office-light"] .atlas-pb-chip-label,
+html[data-app-theme="office-light"] .atlas-pb-path,
+html[data-app-theme="office-light"] .atlas-pb-links {
+  color: #2d4359 !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-chip,
+html[data-app-theme="office-light"] .atlas-pb-prefix,
+html[data-app-theme="office-light"] .atlas-pb-contact,
+html[data-app-theme="office-light"] .atlas-pb-link {
+  color: #3d5d78 !important;
+  background: #edf4f9 !important;
+  border-color: #d5e3ee !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-toolbar select,
+html[data-app-theme="office-light"] .atlas-pb-form select,
+html[data-app-theme="office-light"] .atlas-pb-phone-row select,
+html[data-app-theme="office-light"] .atlas-pb-settings-editor select,
+html[data-app-theme="office-light"] #settingsPanel .phonebook-settings-subsection select {
+  color: #25364a !important;
+  background: #ffffff !important;
+  color-scheme: light !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-toolbar select option,
+html[data-app-theme="office-light"] .atlas-pb-form select option,
+html[data-app-theme="office-light"] .atlas-pb-phone-row select option {
+  color: #25364a !important;
+  background: #ffffff !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-toolbar input,
+html[data-app-theme="office-light"] .atlas-pb-form input,
+html[data-app-theme="office-light"] .atlas-pb-form textarea,
+html[data-app-theme="office-light"] .atlas-pb-phone-row input {
+  color: #25364a !important;
+  background: #ffffff !important;
+  color-scheme: light !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-toolbar input::placeholder,
+html[data-app-theme="office-light"] .atlas-pb-form input::placeholder,
+html[data-app-theme="office-light"] .atlas-pb-form textarea::placeholder {
+  color: #8596a7 !important;
+}
+html[data-app-theme="office-light"] .atlas-pb-empty {
+  color: #718398 !important;
+  background: #f7fafc !important;
+  border-color: #d6e2ec !important;
+}
+
+html[data-app-theme="office-light"] .theme-option {
+  background: #f8fbfd !important;
+  border-color: #dce6ef !important;
+  color: #2b435a !important;
+}
+html[data-app-theme="office-light"] .theme-option.active {
+  background: #eef6fb !important;
+  border-color: #8eb6d5 !important;
+  box-shadow: 0 0 0 2px rgba(52,127,189,.10) !important;
+}
+html[data-app-theme="office-light"] .theme-preview-office {
+  background: linear-gradient(135deg,#ffffff 0 40%,#dceefa 40% 72%,#f4ead8 72% 100%) !important;
+  border: 1px solid #d4e1eb;
+}
+html[data-app-theme="office-light"] .theme-preview-office i:first-child {
+  background: #ffffff !important;
+  border: 1px solid #cedce7;
+}
+html[data-app-theme="office-light"] .theme-preview-office i:nth-child(2) {
+  background: #bcd9ee !important;
+}
+html[data-app-theme="office-light"] .theme-preview-office b {
+  color: #315d7e !important;
+}
+html[data-app-theme="office-light"] .cloud-settings,
+html[data-app-theme="office-light"] .cloud-theme-note {
+  display: none !important;
+}
+html[data-app-theme="office-light"] .atlas-option-manager-card {
+  color: #25364a !important;
+  background: #ffffff !important;
+  border-color: #d8e4ed !important;
+  box-shadow: 0 18px 48px rgba(34,57,82,.16) !important;
+}
+html[data-app-theme="office-light"] .atlas-option-manager-head,
+html[data-app-theme="office-light"] .atlas-option-manager-body {
+  color: #25364a !important;
+  background: #ffffff !important;
+}
+html[data-app-theme="office-light"] .toast {
+  color: #25364a !important;
+  background: #ffffff !important;
+  border-color: #d8e4ed !important;
+  box-shadow: 0 8px 24px rgba(34,57,82,.16) !important;
+}
