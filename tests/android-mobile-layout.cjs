@@ -141,7 +141,7 @@ const stationMapCss = read('design/stations.css');
 const settingsViewCss = read('design/settings-view.css');
 const formOverlaySource = read('modules.js');
 assert.match(gradle, /versionCode 11/);
-assert.match(gradle, /versionName '1\.2\.2'/);
+assert.match(gradle, /versionName '1\.2\.3'/);
 assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
 assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
 assert.match(mobileLandscapeCss, /reference-group-body\s*\{/);
