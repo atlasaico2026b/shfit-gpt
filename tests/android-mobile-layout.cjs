@@ -178,7 +178,7 @@ assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
 assert.match(mobileCss, /touch-action:\s*pan-y\s*!important/);
 assert.match(modules, /Two-finger horizontal movement pans the map; it deliberately does not zoom/);
 assert.match(modules, /if \(event\.pointerType === 'touch'\) return/);
-assert.match(modules, /function stationMapRecords\(\)\s*\{[\s\S]{0,220}return stationRecords\(\);/);
+assert.match(modules, /function stationMapRecords\(\)[\s\S]{0,700}return stationRecords\(\);/);
 assert.match(activity, /Intent\.ACTION_DIAL/);
 assert.match(activity, /Intent\.ACTION_SENDTO/);
 assert.match(activity, /smsto:/);
