@@ -3342,7 +3342,9 @@ function renderTable(moduleKey, data) {
 
   function refreshCurrentView() {
     const section=document.getElementById('sectionView');
-    const view=window.ATLAS_CURRENT_VIEW||new URLSearchParams(window.location.search).get('view')||'dashboard';
+    // The module router's live view is authoritative; the global URL mirror can
+    // briefly lag after a modal submit and otherwise refresh the dashboard instead.
+    const view=currentView||window.ATLAS_CURRENT_VIEW||new URLSearchParams(window.location.search).get('view')||'dashboard';
     if (!section) return;
     if (!specs[view] && view !== 'reports' && view !== 'settings') {
       if (typeof window.ATLAS_ROUTE === 'function') window.ATLAS_ROUTE(view);
@@ -6540,7 +6542,7 @@ function renderTable(moduleKey, data) {
     const provinceName = map ? map.name : 'استان';
     return '<section class="station-map-panel">' +
       '<div class="station-map-head"><div><h3>نقشهٔ ' + esc(provinceName) + '</h3>' +
-      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس یا دو انگشت بزرگ‌نمایی کن و با کشیدن، نقشه را جابه‌جا کن.</p></div>' +
+      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس بزرگ‌نمایی کن؛ یک انگشت صفحه را اسکرول می‌کند و دو انگشت نقشه را افقی جابه‌جا می‌کنند.</p></div>' +
       '<div class="station-map-tools">' +
       provincePickerMarkup('استان‌های نقشه') +
       '<button type="button" class="secondary-btn" data-station-action="auto">چیدمان خودکار</button>' +
@@ -7139,6 +7141,9 @@ function renderTable(moduleKey, data) {
         const midX = (list[0].x + list[1].x) / 2;
         pan = { twoFinger: true, midX: midX, startX: state.vx };
         pinch = null;
+        // Claim the gesture only after the second finger arrives; one-finger
+        // vertical movement remains available to the containing page scroller.
+        if (event.cancelable) event.preventDefault();
         map.classList.add('is-panning');
         pointers.forEach(function (_, pointerId) {
           try { map.setPointerCapture(pointerId); } catch (error) { /* optional */ }
@@ -10273,7 +10278,11 @@ function renderTable(moduleKey, data) {
         }
         delete formState[moduleKey];
         clearDetachedModals();
-        refreshCurrentView();
+        const section=document.getElementById('sectionView');
+        // Always rebuild the station map from the just-saved inventory before
+        // refreshing the dashboard's independent read-only map widget.
+        if(moduleKey==='stations'&&section) render('stations',section);
+        else refreshCurrentView();
         refreshDashboard();
         toast(old?'تغییرات ذخیره شد.':'اطلاعات جدید ثبت شد.');
         // همگام‌سازی مخاطبان با کارکنان و به‌روزرسانی فهرست‌های وابسته در همین لحظه انجام می‌شود.
