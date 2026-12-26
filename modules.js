@@ -2029,7 +2029,7 @@ function renderTable(moduleKey, data) {
     const body = encodeURIComponent('درود ' + name + '، ');
     return '<a class="module-contact-btn" href="tel:' + esc(dial) + '" title="تماس با ' + esc(name) + '" aria-label="تماس با ' + esc(name) + '">' +
       '<span aria-hidden="true">📞</span> تماس</a> ' +
-      '<a class="module-contact-btn" href="sms:' + esc(dial) + '?&body=' + body + '" title="ارسال پیام به ' + esc(name) + '" aria-label="ارسال پیام به ' + esc(name) + '">' +
+      '<a class="module-contact-btn" href="smsto:' + encodeURIComponent(dial) + '?&body=' + body + '" title="ارسال پیام به ' + esc(name) + '" aria-label="ارسال پیام به ' + esc(name) + '">' +
       '<span aria-hidden="true">💬</span> پیام</a> ';
   }
 
