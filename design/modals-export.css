@@ -547,7 +547,7 @@
   .atlas-modal-backdrop {
     inset: 0 0 calc(60px + env(safe-area-inset-bottom, 0px)) 0;
     z-index: 120;
-    padding: 8px;
+    padding: 4px;
   }
 
   .atlas-modal {
