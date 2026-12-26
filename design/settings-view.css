@@ -771,3 +771,14 @@ html[data-atlas-theme="theme-two"] .cloud-theme-note { display: block; }
   display: block !important;
   animation: none !important;
 }
+
+
+/* Short landscape touch screens must not strand the active place-list card
+   in one half of the settings panel. */
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 620px) {
+  .reference-group-body {
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100%; min-width:0;
+  }
+  .reference-card { width:100%; min-width:0; }
+}
