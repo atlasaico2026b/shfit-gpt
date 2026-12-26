@@ -26,8 +26,8 @@ android {
         applicationId 'com.atlas.shift.hse.android'
         minSdk 23
         targetSdk 35
-        versionCode 9
-        versionName '1.2.1'
+        versionCode 12
+        versionName '1.2.4'
     }
 
     if (releaseSigningEnabled) {

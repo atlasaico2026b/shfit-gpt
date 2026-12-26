@@ -1,11 +1,11 @@
 name: Build ATLAS SHIFT HSE Android
-# Installer package: com.atlas.shift.hse.android (1.2.1); manifest check accepts omitted false debuggable flag
+# Installer package: com.atlas.shift.hse.android (1.2.4); manifest check accepts omitted false debuggable flag
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-apk]
+    branches: [android-apk, fix/mobile-1.2.3, fix/mobile-1.2.4]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -116,6 +116,36 @@ jobs:
             --exclude='demo/' \
             ./ android/app/src/main/assets/www/
 
+      - name: Set up Python 3.12 for launcher icon generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate Android launcher icons from the in-app logo
+        run: |
+          python3 -m venv .venv-icon
+          .venv-icon/bin/pip install --disable-pip-version-check Pillow==11.1.0
+          .venv-icon/bin/python tools/generate-android-icons.py
+          .venv-icon/bin/python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          files = [
+              Path("android/app/src/main/res/mipmap-mdpi/ic_launcher.png"),
+              Path("android/app/src/main/res/mipmap-hdpi/ic_launcher.png"),
+              Path("android/app/src/main/res/mipmap-xhdpi/ic_launcher.png"),
+              Path("android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"),
+              Path("android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"),
+              Path("android/app/src/main/res/drawable-nodpi/ic_launcher.png"),
+          ]
+          for path in files:
+              if not path.is_file():
+                  raise SystemExit(f"Launcher icon missing: {path}")
+              image = Image.open(path).convert("RGBA")
+              if image.getchannel("A").getbbox() is None:
+                  raise SystemExit(f"Launcher icon is fully transparent: {path}")
+          print("All Android launcher icon densities contain the ATLAS logo artwork.")
+          PY
+
       - name: Configure persistent release signing when secrets are available
         id: signing
         continue-on-error: true
@@ -199,7 +229,7 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='9'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='12'|application-label:'ATLAS SHIFT HSE'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
           if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
             echo "::error::APK must not be debuggable"
@@ -211,7 +241,7 @@ jobs:
         if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Install-1.2.1
+          name: ATLAS-SHIFT-HSE-Android-Install-1.2.4
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
@@ -250,7 +280,7 @@ jobs:
         if: ${{ steps.signing.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: android-v1.2.1
+          RELEASE_TAG: android-v1.2.4
           APK_FILE: android/app/build/outputs/apk/release/app-release.apk
           AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
         run: |
@@ -259,8 +289,8 @@ jobs:
           SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
           NOTES="ATLAS SHIFT HSE Android release.
           Package: com.atlas.shift.hse.android
-          Version: 1.2.1 (versionCode 9)
-          Built from branch android-apk.
+          Version: 1.2.4 (versionCode 12)
+          Built from branch ${GITHUB_REF_NAME}.
 
           SHA-256:
           $(basename "$APK_FILE"): $SHA_APK
@@ -269,7 +299,7 @@ jobs:
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" \
-              --title "ATLAS SHIFT HSE 1.2.1" \
+              --title "ATLAS SHIFT HSE 1.2.4" \
               --notes "$NOTES" \
               --repo "$GITHUB_REPOSITORY"
           fi

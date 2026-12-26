@@ -19,6 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -94,12 +95,15 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                // Only allow the embedded app origin; anything else is dropped.
-                if ("appassets.androidplatform.net".equals(uri.getHost())) {
-                    return false;
-                }
-                return true;
+                return handleExternalUrl(request.getUrl());
+            }
+
+            // Android 6 (API 23) calls the String overload; keep native call/SMS
+            // handoff working on every supported Android version.
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleExternalUrl(Uri.parse(url));
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -134,6 +138,50 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         webView.loadUrl(APP_URL);
+    }
+
+    private boolean handleExternalUrl(Uri uri) {
+        if (uri == null) return true;
+        // Keep local app assets inside the trusted WebView.
+        if ("appassets.androidplatform.net".equals(uri.getHost())) return false;
+
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        try {
+            if ("tel".equals(scheme)) {
+                // Open the native dialer with the number prefilled. The user
+                // confirms the call; CALL_PHONE runtime permission is not needed.
+                startActivity(new Intent(Intent.ACTION_DIAL, uri));
+                return true;
+            }
+            if ("sms".equals(scheme) || "smsto".equals(scheme) ||
+                    "mms".equals(scheme) || "mmsto".equals(scheme)) {
+                // Open the default messaging app with the recipient and draft.
+                // ACTION_SENDTO never sends silently and needs no SEND_SMS permission.
+                String recipient = uri.getEncodedSchemeSpecificPart();
+                if (recipient == null) recipient = "";
+                int queryIndex = recipient.indexOf('?');
+                if (queryIndex >= 0) recipient = recipient.substring(0, queryIndex);
+                Uri messageUri = Uri.parse("smsto:" + recipient);
+                Intent message = new Intent(Intent.ACTION_SENDTO, messageUri);
+                String body = uri.getQueryParameter("body");
+                if (body != null && !body.isEmpty()) {
+                    message.putExtra("sms_body", body);
+                    message.putExtra(Intent.EXTRA_TEXT, body);
+                }
+                startActivity(message);
+                return true;
+            }
+        } catch (android.content.ActivityNotFoundException exception) {
+            Toast.makeText(this, "برنامهٔ تماس یا پیام‌رسان پیش‌فرض در دستگاه پیدا نشد.",
+                Toast.LENGTH_LONG).show();
+            return true;
+        } catch (Exception exception) {
+            Toast.makeText(this, "بازکردن برنامهٔ تماس یا پیام‌رسان ممکن نشد.",
+                Toast.LENGTH_LONG).show();
+            return true;
+        }
+        // Never navigate arbitrary external URLs or schemes inside the local app.
+        return true;
     }
 
     private View buildErrorSurface(FrameLayout root) {
