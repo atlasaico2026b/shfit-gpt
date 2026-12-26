@@ -6542,7 +6542,7 @@ function renderTable(moduleKey, data) {
     const provinceName = map ? map.name : 'استان';
     return '<section class="station-map-panel">' +
       '<div class="station-map-head"><div><h3>نقشهٔ ' + esc(provinceName) + '</h3>' +
-      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس بزرگ‌نمایی کن؛ یک انگشت صفحه را اسکرول می‌کند و دو انگشت نقشه را افقی جابه‌جا می‌کنند.</p></div>' +
+      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس یا نزدیک‌کردن و دورکردن دو انگشت بزرگ‌نمایی کن؛ با یک انگشت صفحه را اسکرول کن و با دو انگشت نقشه را در هر جهت جابه‌جا کن.</p></div>' +
       '<div class="station-map-tools">' +
       provincePickerMarkup('استان‌های نقشه') +
       '<button type="button" class="secondary-btn" data-station-action="auto">چیدمان خودکار</button>' +
@@ -7134,26 +7134,60 @@ function renderTable(moduleKey, data) {
     function onDown(event) {
       if (event.target.closest('[data-map-zoom]')) return;
       map.dataset.active = '1';
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+      const pointerType = event.pointerType || 'mouse';
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: pointerType });
 
-      if (pointers.size >= 2 && Array.from(pointers.values()).every(function (point) { return point.type === 'touch'; })) {
-        const list = Array.from(pointers.values());
-        const midX = (list[0].x + list[1].x) / 2;
-        pan = { twoFinger: true, midX: midX, startX: state.vx };
+      const touchPoints = Array.from(pointers.entries()).filter(function (entry) {
+        return entry[1].type === 'touch';
+      });
+      if (touchPoints.length >= 2) {
+        const pair = touchPoints.slice(0, 2).map(function (entry) { return entry[1]; });
+        const midX = (pair[0].x + pair[1].x) / 2;
+        const midY = (pair[0].y + pair[1].y) / 2;
+        const distance = Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y);
+        const rect = getCachedRect();
+        if (!rect.width || !rect.height) return;
+        const visible = spans();
+        const fx = (midX - rect.left) / rect.width;
+        const fy = (midY - rect.top) / rect.height;
+        pan = {
+          twoFinger: true,
+          startMidX: midX,
+          startMidY: midY,
+          startScale: state.scale,
+          startDistance: Math.max(1, distance),
+          anchorX: state.vx + fx * visible.x,
+          anchorY: state.vy + fy * visible.y
+        };
         pinch = null;
-        // Claim the gesture only after the second finger arrives; one-finger
-        // vertical movement remains available to the containing page scroller.
+        // Capture both touch pointers only after the second finger arrives.
+        // This leaves a one-finger gesture free to scroll the app viewport.
+        touchPoints.slice(0, 2).forEach(function (entry) {
+          try { map.setPointerCapture(entry[0]); } catch (error) { /* optional */ }
+        });
         if (event.cancelable) event.preventDefault();
         map.classList.add('is-panning');
-        pointers.forEach(function (_, pointerId) {
-          try { map.setPointerCapture(pointerId); } catch (error) { /* optional */ }
-        });
+        map.classList.remove('is-page-scrolling');
         return;
       }
 
-      // On touch screens a one-finger gesture belongs to the document scroller.
-      // Keep mouse dragging available for desktop map positioning.
-      if (event.pointerType === 'touch') return;
+      if (pointerType === 'touch') {
+        // The map owns touch gestures so it can distinguish one finger from two.
+        // A single finger scrolls the containing app pane; it never moves the map.
+        const scrollElement = map.closest('main.shell') || document.scrollingElement || document.documentElement;
+        pan = {
+          singleTouch: true,
+          id: event.pointerId,
+          startY: event.clientY,
+          startScrollTop: scrollElement ? scrollElement.scrollTop : 0,
+          scrollElement: scrollElement,
+          moved: false
+        };
+        try { map.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+        return;
+      }
+
+      // Mouse dragging remains available for desktop map positioning.
       if (event.target.closest('[data-station-id]')) return;
       pan = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: state.vx, startY: state.vy };
       map.classList.add('is-panning');
@@ -7161,30 +7195,65 @@ function renderTable(moduleKey, data) {
     }
 
     function onMove(event) {
-      if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+      if (pointers.has(event.pointerId)) {
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+      }
+
       if (pan && pan.twoFinger && pointers.size >= 2) {
-        const list = Array.from(pointers.values());
-        const midX = (list[0].x + list[1].x) / 2;
+        const pair = Array.from(pointers.values()).filter(function (point) {
+          return point.type === 'touch';
+        }).slice(0, 2);
+        if (pair.length < 2) return;
+        const midX = (pair[0].x + pair[1].x) / 2;
+        const midY = (pair[0].y + pair[1].y) / 2;
+        const distance = Math.max(1, Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y));
         const rect = getCachedRect();
-        if (!rect.width) return;
-        const s = spans();
-        // Two-finger horizontal movement pans the map; it deliberately does not zoom.
-        state.vx = pan.startX - (midX - pan.midX) / rect.width * s.x;
+        if (!rect.width || !rect.height) return;
+
+        // Finger separation controls zoom; midpoint movement pans on both axes.
+        state.scale = Math.min(maxScale, Math.max(1, pan.startScale * distance / pan.startDistance));
+        const visible = spans();
+        const fx = (midX - rect.left) / rect.width;
+        const fy = (midY - rect.top) / rect.height;
+        state.vx = pan.anchorX - fx * visible.x;
+        state.vy = pan.anchorY - fy * visible.y;
         apply();
+        if (event.cancelable) event.preventDefault();
         return;
       }
+
+      if (pan && pan.singleTouch && pan.id === event.pointerId) {
+        const deltaY = event.clientY - pan.startY;
+        if (Math.abs(deltaY) > 3) {
+          pan.moved = true;
+          if (pan.scrollElement) {
+            pan.scrollElement.scrollTop = Math.max(0, pan.startScrollTop - deltaY);
+          }
+          map.classList.add('is-page-scrolling');
+          if (event.cancelable) event.preventDefault();
+        }
+        return;
+      }
+
       if (!pan || pan.twoFinger || pan.id !== event.pointerId) return;
       const rect = getCachedRect();
       if (!rect.width || !rect.height) return;
-      const s = spans();
-      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * s.x;
-      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * s.y;
+      const visible = spans();
+      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * visible.x;
+      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * visible.y;
       apply();
     }
 
     function onUp(event) {
       pointers.delete(event.pointerId);
-      if (pan && pan.twoFinger && pointers.size < 2) {
+      if (pan && pan.singleTouch && pan.id === event.pointerId) {
+        if (pan.moved) {
+          // The station-view click handler must not open a marker after a scroll.
+          event.__atlasMapGestureMoved = true;
+        }
+        pan = null;
+        map.classList.remove('is-page-scrolling');
+      } else if (pan && pan.twoFinger && pointers.size < 2) {
         pan = null;
         map.classList.remove('is-panning');
       } else if (pan && !pan.twoFinger && pan.id === event.pointerId) {
@@ -7265,6 +7334,7 @@ function renderTable(moduleKey, data) {
       drawStationLines(map);
     }, { signal: signal });
     map.addEventListener('pointerup', async function (event) {
+      if (event.__atlasMapGestureMoved) return;
       if (readOnly) {
         // در داشبورد فقط اطلاعات مکان نمایش داده می‌شود؛ هیچ جابه‌جایی‌ای ثبت نمی‌شود.
         const node = event.target.closest('[data-station-id]');
