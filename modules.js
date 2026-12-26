@@ -10532,6 +10532,10 @@ function renderTable(moduleKey, data) {
   // اسکرول صفحه نباید پنل را ببندد؛ فقط جای آن را تازه می‌کند.
   const repositionOpenCombo = function () {
     if (!combinedPanel) return;
+    if (combinedPanel.hidden) {
+      combinedPanel = null;
+      return;
+    }
     if (typeof combinedPanel.atlasPlace === 'function') combinedPanel.atlasPlace();
   };
   document.addEventListener('scroll', repositionOpenCombo, true);
@@ -10601,6 +10605,8 @@ function renderTable(moduleKey, data) {
 
     const close = function () {
       panel.hidden = true;
+      // Do not let the scroll/resize listener resurrect a closed panel.
+      if (combinedPanel === panel) combinedPanel = null;
       wrap.classList.remove('is-open');
       btn.setAttribute('aria-expanded', 'false');
       panel.style.left = '';
