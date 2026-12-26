@@ -232,6 +232,7 @@ assert.match(html, /data-app-theme="office-light"/);
 assert.match(officeSkin, /--bg:\s*#f3f6fa/);
 assert.match(officeSkin, /--panel:\s*#ffffff/);
 assert.match(modalCss, /calc\(51px \+ env\(safe-area-inset-bottom/);
+assert.match(modalCss, /\.atlas-pb-modal\\.atlas-modal-backdrop[\\s\\S]*?calc\\(59px \\+ env\\(safe-area-inset-bottom/);
 assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
 assert.match(serviceWorker, /atlas-shift-v215-phonebook-dock-fit/);
 assert.match(serviceWorker, /design\/skins\/office-light\.css/);
