@@ -162,3 +162,8 @@ assert.match(themeTwoSource, /function openManager\(\)[\s\S]{0,280}atlas-option-
 assert.match(optionManagerCss, /\.atlas-option-manager-body\s*\{[\s\S]{0,320}overscroll-behavior:\s*contain/);
 assert.match(optionManagerCss, /html\.atlas-option-manager-open,[\s\S]{0,120}overflow:\s*hidden\s*!important/);
 console.log('Theme-two option manager scroll isolation checks passed.');
+
+
+assert.match(formOverlaySource, /if \(combinedPanel === panel\) combinedPanel = null/);
+assert.match(formOverlaySource, /if \(combinedPanel\.hidden\)\s*\{\s*combinedPanel = null;/);
+console.log('Closed combo panels cannot be resurrected by document scroll.');
