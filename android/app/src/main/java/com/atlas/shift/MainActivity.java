@@ -155,15 +155,24 @@ public class MainActivity extends Activity {
             }
             if ("sms".equals(scheme) || "smsto".equals(scheme) ||
                     "mms".equals(scheme) || "mmsto".equals(scheme)) {
-                // Open the default messaging app with the recipient and draft.
-                // ACTION_SENDTO never sends silently and needs no SEND_SMS permission.
-                String recipient = uri.getEncodedSchemeSpecificPart();
-                if (recipient == null) recipient = "";
-                int queryIndex = recipient.indexOf('?');
-                if (queryIndex >= 0) recipient = recipient.substring(0, queryIndex);
-                Uri messageUri = Uri.parse("smsto:" + recipient);
+                // sms:/smsto: are opaque Android URIs. Their query is part of the
+                // encoded scheme-specific part, so getQueryParameter() is not safe
+                // here; parse the encoded recipient/body before creating ACTION_SENDTO.
+                String encodedPart = uri.getEncodedSchemeSpecificPart();
+                if (encodedPart == null) encodedPart = "";
+                int queryIndex = encodedPart.indexOf('?');
+                String encodedRecipient = queryIndex >= 0
+                    ? encodedPart.substring(0, queryIndex) : encodedPart;
+                String recipient = Uri.decode(encodedRecipient).trim();
+                if (recipient.isEmpty()) {
+                    Toast.makeText(this, "شمارهٔ مخاطب برای پیامک معتبر نیست.",
+                        Toast.LENGTH_LONG).show();
+                    return true;
+                }
+
+                Uri messageUri = Uri.fromParts("smsto", recipient, null);
                 Intent message = new Intent(Intent.ACTION_SENDTO, messageUri);
-                String body = uri.getQueryParameter("body");
+                String body = extractSmsBody(encodedPart);
                 if (body != null && !body.isEmpty()) {
                     message.putExtra("sms_body", body);
                     message.putExtra(Intent.EXTRA_TEXT, body);
@@ -182,6 +191,28 @@ public class MainActivity extends Activity {
         }
         // Never navigate arbitrary external URLs or schemes inside the local app.
         return true;
+    }
+
+    /**
+     * Extract the optional body from an sms:/smsto: opaque URI.
+     * Example: smsto:%2B98912...?&body=Hello%20there
+     */
+    static String extractSmsBody(String encodedSchemeSpecificPart) {
+        if (encodedSchemeSpecificPart == null) return null;
+        int queryIndex = encodedSchemeSpecificPart.indexOf('?');
+        if (queryIndex < 0 || queryIndex >= encodedSchemeSpecificPart.length() - 1) return null;
+
+        String query = encodedSchemeSpecificPart.substring(queryIndex + 1);
+        String[] parameters = query.split("&");
+        for (String parameter : parameters) {
+            if (parameter == null || parameter.isEmpty()) continue;
+            int equalsIndex = parameter.indexOf('=');
+            String encodedKey = equalsIndex >= 0 ? parameter.substring(0, equalsIndex) : parameter;
+            if (!"body".equalsIgnoreCase(Uri.decode(encodedKey))) continue;
+            String encodedValue = equalsIndex >= 0 ? parameter.substring(equalsIndex + 1) : "";
+            return Uri.decode(encodedValue);
+        }
+        return null;
     }
 
     private View buildErrorSurface(FrameLayout root) {
