@@ -179,7 +179,7 @@ assert.ok(gradle.includes("versionName '1.2.4'"));
 assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!important/);
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
-assert.match(mobileCss, /touch-action:\s*pan-y\s*!important/);
+assert.match(mobileCss, /touch-action:\s*none\s*!important/);
 assert.match(modules, /startDistance/);
 assert.match(modules, /state\.vy = pan\.anchorY/);
 assert.match(modules, /state\.scale = Math\.min\(maxScale/);
