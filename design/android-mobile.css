@@ -66,6 +66,63 @@
    The desktop free-layout remains unchanged. On phones the dashboard becomes a
    natural document flow so a swipe anywhere on a card scrolls the page itself. */
 @media (max-width: 780px) {
+  body {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 8px !important;
+  }
+
+  body > .app-menu {
+    position: relative !important;
+    inset: auto !important;
+    order: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 10px !important;
+  }
+
+  .app-menu-label,
+  .app-menu-bottom { display: none !important; }
+
+  .app-menu-nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .app-menu-item {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  body > header.topbar {
+    order: 1 !important;
+    position: sticky;
+    top: 0;
+    width: 100% !important;
+    z-index: 20;
+  }
+
+  body > main.shell {
+    order: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
   html {
     scroll-padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
