@@ -98,7 +98,7 @@ for (const viewport of VIEWPORTS) {
             actionsBottom: actionsRect.bottom, actionsTop: actionsRect.top };
         });
         expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
-        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(8);
+        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(2);
         expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
       });
 
@@ -120,7 +120,7 @@ for (const viewport of VIEWPORTS) {
           return { modalBottom: modal.bottom, dockTop: dock.top, actionsBottom: actions.bottom };
         });
         expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
-        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(8);
+        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(2);
         expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
       });
 
