@@ -117,7 +117,8 @@ for (const viewport of VIEWPORTS) {
         const bounds = await backdrop.evaluate((el) => {
           const dock = document.querySelector('body > aside.app-menu').getBoundingClientRect();
           const modal = el.querySelector('.atlas-modal').getBoundingClientRect();
-          const actions = el.querySelector('.module-form-actions:last-of-type').getBoundingClientRect();
+          const actionRows = Array.from(el.querySelectorAll('.module-form-actions'));
+          const actions = actionRows[actionRows.length - 1].getBoundingClientRect();
           return { modalBottom: modal.bottom, dockTop: dock.top, actionsBottom: actions.bottom };
         });
         expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
