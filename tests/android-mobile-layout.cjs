@@ -202,7 +202,7 @@ assert.match(activity, /message\.putExtra\("sms_body", body\)/);
 console.log('Android 1.2.4 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
 
  // Launcher icons use a white backing on legacy Android and a transparent adaptive foreground.
-assert.match(iconGenerator, /foreground \? \(0, 0, 0, 0\) : \(255, 255, 255, 255\)/);
+assert.match(iconGenerator, /\(0, 0, 0, 0\) if foreground else \(255, 255, 255, 255\)/);
 assert.match(iconColors, /launcher_background">#FFFFFF/);
 assert.match(phonebookCss, /\.atlas-pb-modal \.atlas-pb-actions\{position:sticky;bottom:0/);
 assert.match(phonebookCss, /max-height:calc\(100% - 16px\)/);
