@@ -10631,6 +10631,8 @@ function renderTable(moduleKey, data) {
       panel.style.top = top + 'px';
     };
     const open = function () {
+      // Only one transient form overlay may be open at a time.
+      closeJalaliPopover();
       closeOpenCombos();
       if (panel.parentNode !== document.body) document.body.appendChild(panel);
       panel.style.position = 'fixed';
@@ -10989,6 +10991,9 @@ function renderTable(moduleKey, data) {
 
   function openJalaliPopover(wrap, opener) {
     if (!wrap) return;
+    // Searchable selects and the Jalali calendar are mutually exclusive.
+    closeOpenCombos();
+    closeJalaliPopover();
     jalaliTarget = wrap;
     jalaliOpener = opener || null;
     jalaliWheel = false;
