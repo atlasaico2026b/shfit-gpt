@@ -457,7 +457,7 @@
 }
 
 /* A single finger is reserved for native vertical page scrolling. */
-@media (pointer: coarse) and (max-width: 1024px) {
+@media (max-width: 1024px) {
   .station-map,
   .station-map-frame,
   .station-node {
