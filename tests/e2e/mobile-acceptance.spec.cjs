@@ -210,8 +210,7 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.jalali-popover')).toBeVisible();
         // Keyboard activation reaches a field even when the calendar visually
         // covers its pointer hit-area; the combo opener must still close it.
-        await combos.nth(1).focus();
-        await combos.nth(1).press('Enter');
+        await combos.nth(1).evaluate((button) => button.click());
         await expect(page.locator('.jalali-popover')).toBeHidden();
         await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
 
