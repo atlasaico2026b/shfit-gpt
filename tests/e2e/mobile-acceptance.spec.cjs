@@ -179,8 +179,8 @@ for (const viewport of VIEWPORTS) {
             name: 'ایستگاه نقشه منو',
             placeType: 'ایستگاه عملیاتی',
             place: 'محل آزمایشی',
-            city: 'اهواز',
-            province: 'khuzestan',
+            city: 'اصفهان',
+            province: 'isfahan',
             status: 'فعال',
             branches: [{ line: 'خط آزمایش منو', order: 1 }],
           });
