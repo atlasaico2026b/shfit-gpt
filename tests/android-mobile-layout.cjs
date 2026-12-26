@@ -141,7 +141,7 @@ const stationMapCss = read('design/stations.css');
 const settingsViewCss = read('design/settings-view.css');
 const formOverlaySource = read('modules.js');
 assert.match(gradle, /versionCode 12/);
-assert.match(gradle, /versionName '1\.2\.2'/);
+assert.ok(gradle.includes("versionName '1.2.4'"));
 assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
 assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
 assert.match(mobileLandscapeCss, /reference-group-body\s*\{/);
@@ -171,7 +171,7 @@ console.log('Closed combo panels cannot be resurrected by document scroll.');
 
 // ── v1.2.3 bottom dock, map gestures, station inventory and native intents ──
 assert.match(gradle, /versionCode 12/);
-assert.match(gradle, /versionName '1\.2\.4'/);
+assert.ok(gradle.includes("versionName '1.2.4'"));
 assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!important/);
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
