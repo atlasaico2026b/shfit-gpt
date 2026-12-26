@@ -10532,6 +10532,10 @@ function renderTable(moduleKey, data) {
   // اسکرول صفحه نباید پنل را ببندد؛ فقط جای آن را تازه می‌کند.
   const repositionOpenCombo = function () {
     if (!combinedPanel) return;
+    if (combinedPanel.hidden) {
+      combinedPanel = null;
+      return;
+    }
     if (typeof combinedPanel.atlasPlace === 'function') combinedPanel.atlasPlace();
   };
   document.addEventListener('scroll', repositionOpenCombo, true);
@@ -10601,6 +10605,8 @@ function renderTable(moduleKey, data) {
 
     const close = function () {
       panel.hidden = true;
+      // Do not let the scroll/resize listener resurrect a closed panel.
+      if (combinedPanel === panel) combinedPanel = null;
       wrap.classList.remove('is-open');
       btn.setAttribute('aria-expanded', 'false');
       panel.style.left = '';
@@ -10631,6 +10637,8 @@ function renderTable(moduleKey, data) {
       panel.style.top = top + 'px';
     };
     const open = function () {
+      // Only one transient form overlay may be open at a time.
+      closeJalaliPopover();
       closeOpenCombos();
       if (panel.parentNode !== document.body) document.body.appendChild(panel);
       panel.style.position = 'fixed';
@@ -10989,6 +10997,9 @@ function renderTable(moduleKey, data) {
 
   function openJalaliPopover(wrap, opener) {
     if (!wrap) return;
+    // Searchable selects and the Jalali calendar are mutually exclusive.
+    closeOpenCombos();
+    closeJalaliPopover();
     jalaliTarget = wrap;
     jalaliOpener = opener || null;
     jalaliWheel = false;

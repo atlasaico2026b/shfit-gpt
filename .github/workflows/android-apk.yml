@@ -1,11 +1,11 @@
 name: Build ATLAS SHIFT HSE Android
-# Installer package: com.atlas.shift.hse.android (1.2.1); manifest check accepts omitted false debuggable flag
+# Installer package: com.atlas.shift.hse.android (1.2.2); manifest check accepts omitted false debuggable flag
 # Release signing normalizes CRLF/LF in imported GitHub secret values.
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-apk]
+    branches: [android-apk, fix/mobile-1.2.2]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -199,7 +199,7 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='9'|application-label:'ATLAS SHIFT HSE'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.atlas.shift.hse.android'|versionCode='10'|application-label:'ATLAS SHIFT HSE'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > manifest-tree.txt
           if grep -q 'android:debuggable.*0xffffffff' manifest-tree.txt; then
             echo "::error::APK must not be debuggable"
@@ -211,7 +211,7 @@ jobs:
         if: ${{ steps.signing.outcome != 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ATLAS-SHIFT-HSE-Android-Install-1.2.1
+          name: ATLAS-SHIFT-HSE-Android-Install-1.2.2
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
@@ -250,7 +250,7 @@ jobs:
         if: ${{ steps.signing.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: android-v1.2.1
+          RELEASE_TAG: android-v1.2.2
           APK_FILE: android/app/build/outputs/apk/release/app-release.apk
           AAB_FILE: android/app/build/outputs/bundle/release/app-release.aab
         run: |
@@ -259,8 +259,8 @@ jobs:
           SHA_AAB=$(sha256sum "$AAB_FILE" | cut -d' ' -f1)
           NOTES="ATLAS SHIFT HSE Android release.
           Package: com.atlas.shift.hse.android
-          Version: 1.2.1 (versionCode 9)
-          Built from branch android-apk.
+          Version: 1.2.2 (versionCode 10)
+          Built from branch ${GITHUB_REF_NAME}.
 
           SHA-256:
           $(basename "$APK_FILE"): $SHA_APK
@@ -269,7 +269,7 @@ jobs:
             gh release upload "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RELEASE_TAG" "$APK_FILE" "$AAB_FILE" \
-              --title "ATLAS SHIFT HSE 1.2.1" \
+              --title "ATLAS SHIFT HSE 1.2.2" \
               --notes "$NOTES" \
               --repo "$GITHUB_REPOSITORY"
           fi

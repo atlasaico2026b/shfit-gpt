@@ -17,8 +17,8 @@ const menuManager = read('menu-manager.js');
 const gradle = read('android/app/build.gradle');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
-assert.match(gradle, /versionCode 9/);
-assert.ok(gradle.includes("versionName '1.2.1'"));
+assert.match(gradle, /versionCode 10/);
+assert.ok(gradle.includes("versionName '1.2.2'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
@@ -133,3 +133,37 @@ assert.match(activity, /showErrorSurface/, 'WebView shows a recoverable error su
 assert.match(activity, /webView\.destroy\(\)/, 'WebView is destroyed in Activity onDestroy (no leaked native buffer)');
 assert.match(activity, /assetLoader\s*=\s*null/, 'WebViewAssetLoader reference is cleared in Activity onDestroy');
 
+
+
+// ── v1.2.2 responsive layout, station map and overlay regression guards ────
+const mobileLandscapeCss = read('design/android-mobile.css');
+const stationMapCss = read('design/stations.css');
+const settingsViewCss = read('design/settings-view.css');
+const formOverlaySource = read('modules.js');
+assert.match(gradle, /versionCode 10/);
+assert.match(gradle, /versionName '1\.2\.2'/);
+assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
+assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
+assert.match(mobileLandscapeCss, /reference-group-body\s*\{/);
+assert.match(stationMapCss, /aspect-ratio:\s*var\(--station-map-ratio/);
+assert.match(settingsViewCss, /reference-group-body\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,1fr\)\s*!important/);
+assert.match(formOverlaySource, /closeJalaliPopover\(\);\s*closeOpenCombos\(\);/);
+assert.match(formOverlaySource, /function openJalaliPopover\(wrap, opener\)[\s\S]{0,180}closeOpenCombos\(\);/);
+console.log('Android 1.2.2 landscape, map geometry and exclusive-overlay guards passed.');
+
+
+// ── Theme-two nested list overlay scroll isolation ────────────────────────────
+const themeTwoSource = read('theme-two.js');
+const optionManagerCss = read('design/option-manager.css');
+assert.match(mobileLandscapeCss, /body\s*\{[\s\S]{0,180}display:\s*flex\s*!important/);
+assert.match(mobileLandscapeCss, /\.app-menu-nav\s*\{[\s\S]{0,240}flex-wrap:\s*nowrap\s*!important/);
+assert.match(themeTwoSource, /function closeManager\(\)[\s\S]{0,250}atlas-option-manager-open/);
+assert.match(themeTwoSource, /function openManager\(\)[\s\S]{0,280}atlas-option-manager-open/);
+assert.match(optionManagerCss, /\.atlas-option-manager-body\s*\{[\s\S]{0,320}overscroll-behavior:\s*contain/);
+assert.match(optionManagerCss, /html\.atlas-option-manager-open,[\s\S]{0,120}overflow:\s*hidden\s*!important/);
+console.log('Theme-two option manager scroll isolation checks passed.');
+
+
+assert.match(formOverlaySource, /if \(combinedPanel === panel\) combinedPanel = null/);
+assert.match(formOverlaySource, /if \(combinedPanel\.hidden\)\s*\{\s*combinedPanel = null;/);
+console.log('Closed combo panels cannot be resurrected by document scroll.');
