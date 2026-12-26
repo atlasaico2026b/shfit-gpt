@@ -6,7 +6,7 @@ const VIEWPORTS = [
   { name: 'portrait', width: 390, height: 844 },
   { name: 'landscape', width: 844, height: 390 },
 ];
-const THEMES = ['flat', 'theme-two'];
+const THEMES = ['flat', 'theme-two', 'office-light'];
 
 async function appReady(page) {
   await page.waitForFunction(
@@ -26,11 +26,8 @@ async function prepare(page, viewport, theme) {
   await page.goto('/index.html');
   await appReady(page);
   await page.evaluate((selectedTheme) => {
-    if (selectedTheme === 'theme-two') {
-      document.documentElement.setAttribute('data-atlas-theme', 'theme-two');
-    } else {
-      document.documentElement.removeAttribute('data-atlas-theme');
-    }
+    const appTheme = selectedTheme === 'flat' ? 'cloud-glass' : selectedTheme;
+    window.AtlasDesign.apply(appTheme, false);
   }, theme);
   await page.waitForTimeout(100);
 }
@@ -101,6 +98,7 @@ for (const viewport of VIEWPORTS) {
             actionsBottom: actionsRect.bottom, actionsTop: actionsRect.top };
         });
         expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(8);
         expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
       });
 
@@ -122,6 +120,7 @@ for (const viewport of VIEWPORTS) {
           return { modalBottom: modal.bottom, dockTop: dock.top, actionsBottom: actions.bottom };
         });
         expect(bounds.modalBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
+        expect(bounds.dockTop - bounds.modalBottom).toBeLessThanOrEqual(8);
         expect(bounds.actionsBottom).toBeLessThanOrEqual(bounds.dockTop + 1);
       });
 
@@ -143,8 +142,8 @@ for (const viewport of VIEWPORTS) {
         await page.reload();
         await appReady(page);
         await page.evaluate((selectedTheme) => {
-          if (selectedTheme === 'theme-two') document.documentElement.setAttribute('data-atlas-theme', 'theme-two');
-          else document.documentElement.removeAttribute('data-atlas-theme');
+          const appTheme = selectedTheme === 'flat' ? 'cloud-glass' : selectedTheme;
+          window.AtlasDesign.apply(appTheme, false);
         }, theme);
         const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
         await expect(map.locator('.station-map-base')).toBeVisible();
@@ -255,6 +254,56 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('#sectionView [data-station-map] .station-node[data-station-id="stations-view-live-map-test"]')).toBeVisible();
       });
 
+      test('one-second touch hold enables station marker repositioning', async ({ page }) => {
+        await page.evaluate(async () => {
+          const data = window.ATLAS_MODULES.getData();
+          data.stations.push({
+            id: 'stations-touch-hold-test',
+            name: 'ایستگاه جابه‌جایی لمسی',
+            placeType: 'ایستگاه عملیاتی',
+            place: 'محل آزمایشی',
+            city: 'اهواز',
+            status: 'فعال',
+            branches: [{ line: 'خط تست لمس', order: 1, x: 34, y: 38 }],
+            mapX: 34,
+            mapY: 38,
+          });
+          await window.ATLAS_MODULES.saveNow();
+        });
+        await page.locator('.app-menu-item[data-route-view="stations"]').click();
+        await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'stations');
+        const map = page.locator('#sectionView [data-station-map]');
+        const node = map.locator('.station-node[data-station-id="stations-touch-hold-test"]');
+        await expect(node).toBeVisible();
+        const before = Number(await node.getAttribute('data-map-x'));
+        await node.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          el.dispatchEvent(new PointerEvent('pointerdown', {
+            bubbles: true, cancelable: true, pointerId: 71, pointerType: 'touch',
+            isPrimary: true, clientX: rect.left + rect.width / 2,
+            clientY: rect.top + rect.height / 2, buttons: 1,
+          }));
+        });
+        await page.waitForTimeout(1050);
+        await map.evaluate((el) => {
+          const frame = el.querySelector('[data-station-frame]').getBoundingClientRect();
+          const x = frame.left + frame.width * 0.72;
+          const y = frame.top + frame.height * 0.66;
+          el.dispatchEvent(new PointerEvent('pointermove', {
+            bubbles: true, cancelable: true, pointerId: 71, pointerType: 'touch',
+            isPrimary: true, clientX: x, clientY: y, buttons: 1,
+          }));
+          el.dispatchEvent(new PointerEvent('pointerup', {
+            bubbles: true, cancelable: true, pointerId: 71, pointerType: 'touch',
+            isPrimary: true, clientX: x, clientY: y, buttons: 0,
+          }));
+        });
+        await expect.poll(() => page.evaluate(() => {
+          const record = window.ATLAS_MODULES.getData().stations.find(item => item.id === 'stations-touch-hold-test');
+          return record ? Number(record.mapX) : NaN;
+        }), { timeout: 8000 }).not.toBe(before);
+      });
+
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
         const card = page.locator('#dashboard .widget[data-widget="roster"]');
         const shell = page.locator('body > main.shell');
@@ -293,6 +342,29 @@ for (const viewport of VIEWPORTS) {
         }));
         expect(dimensions.card).toBeGreaterThan(dimensions.grid - 28);
       });
+
+      if (theme === 'office-light') {
+        test('office-light theme uses readable white panels and persists after reload', async ({ page }) => {
+          await page.locator('.app-menu-item[data-route-view="settings"]').click();
+          await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'settings');
+          await page.locator('[data-settings-tab="appearance"]').click();
+          await page.locator('[data-app-theme="office-light"]').click();
+          await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'office-light');
+          const appearance = await page.evaluate(() => ({
+            theme: localStorage.getItem('atlasShiftAppTheme'),
+            panel: getComputedStyle(document.querySelector('.widget')).backgroundColor,
+            text: getComputedStyle(document.querySelector('.widget')).color,
+            surface: getComputedStyle(document.documentElement).getPropertyValue('--panel').trim(),
+          }));
+          expect(appearance.theme).toBe('office-light');
+          expect(appearance.panel).toBe('rgb(255, 255, 255)');
+          expect(appearance.surface).toBe('#ffffff');
+          expect(appearance.text).not.toBe('rgb(255, 255, 255)');
+          await page.reload();
+          await appReady(page);
+          await expect(page.locator('html')).toHaveAttribute('data-app-theme', 'office-light');
+        });
+      }
 
       if (theme === 'theme-two') {
         test('option manager scroll is isolated and does not move the page behind it', async ({ page }) => {
