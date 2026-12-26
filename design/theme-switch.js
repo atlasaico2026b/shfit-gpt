@@ -60,6 +60,16 @@
     return selected;
   }
 
+  // Theme options may live inside dynamically moved settings panes. Handle
+  // selection at the document level so the chosen appearance is always persisted.
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var option = target && typeof target.closest === 'function'
+      ? target.closest('[data-app-theme]:not([disabled])') : null;
+    if (!option) return;
+    apply(option.dataset.appTheme, true);
+  });
+
   window.AtlasDesign = {
     themes: THEMES.slice(),
     defaultTheme: DEFAULT_THEME,
