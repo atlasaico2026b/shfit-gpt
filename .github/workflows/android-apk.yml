@@ -5,7 +5,7 @@ name: Build ATLAS SHIFT HSE Android
 on:
   workflow_dispatch:
   push:
-    branches: [android-apk]
+    branches: [android-apk, fix/mobile-1.2.2]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
