@@ -150,3 +150,15 @@ assert.match(settingsViewCss, /reference-group-body\s*\{[\s\S]*?grid-template-co
 assert.match(formOverlaySource, /closeJalaliPopover\(\);\s*closeOpenCombos\(\);/);
 assert.match(formOverlaySource, /function openJalaliPopover\(wrap, opener\)[\s\S]{0,180}closeOpenCombos\(\);/);
 console.log('Android 1.2.2 landscape, map geometry and exclusive-overlay guards passed.');
+
+
+// ── Theme-two nested list overlay scroll isolation ────────────────────────────
+const themeTwoSource = read('theme-two.js');
+const optionManagerCss = read('design/option-manager.css');
+assert.match(mobileLandscapeCss, /body\s*\{[\s\S]{0,180}display:\s*flex\s*!important/);
+assert.match(mobileLandscapeCss, /\.app-menu-nav\s*\{[\s\S]{0,240}flex-wrap:\s*nowrap\s*!important/);
+assert.match(themeTwoSource, /function closeManager\(\)[\s\S]{0,250}atlas-option-manager-open/);
+assert.match(themeTwoSource, /function openManager\(\)[\s\S]{0,280}atlas-option-manager-open/);
+assert.match(optionManagerCss, /\.atlas-option-manager-body\s*\{[\s\S]{0,320}overscroll-behavior:\s*contain/);
+assert.match(optionManagerCss, /html\.atlas-option-manager-open,[\s\S]{0,120}overflow:\s*hidden\s*!important/);
+console.log('Theme-two option manager scroll isolation checks passed.');
