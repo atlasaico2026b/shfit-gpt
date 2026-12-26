@@ -49,7 +49,7 @@ for (const viewport of VIEWPORTS) {
           const style = getComputedStyle(el);
           const rect = el.getBoundingClientRect();
           return {
-            columns: style.gridTemplateColumns.split(/\\s+/).length,
+            columns: style.gridTemplateColumns.split(/\s+/).length,
             display: style.display,
             template: style.gridTemplateColumns,
             width: rect.width,
