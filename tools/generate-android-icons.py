@@ -18,7 +18,7 @@ if bbox:
     logo = logo.crop(bbox)
 
 def render(size: int, foreground: bool = False) -> Image.Image:
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0) if foreground else (255, 255, 255, 255))
     # Keep the adaptive foreground inside Android's central safe zone.
     ratio = 0.66 if foreground else 0.76
     artwork = logo.copy()
