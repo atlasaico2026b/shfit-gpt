@@ -210,7 +210,7 @@
   body > .app-menu {
     position:relative !important; inset:auto !important; order:0 !important; width:100% !important;
     height:auto !important; min-height:0 !important; max-height:none !important;
-    overflow:visible !important; padding:8px !important; overscroll-behavior:contain; touch-action:pan-y;
+    overflow:visible !important; padding:8px !important; overscroll-behavior:contain; touch-action:auto;
   }
   .app-menu-head { padding-bottom:6px !important; }
   .app-menu-label, .app-menu-bottom { display:none !important; }
@@ -250,6 +250,6 @@
     overscroll-behavior-x:contain; overscroll-behavior-y:auto;
     -webkit-overflow-scrolling:touch; touch-action:pan-x;
   }
-  .app-menu { overscroll-behavior:contain; touch-action:pan-y; }
+  .app-menu { overscroll-behavior:contain; touch-action:auto; }
   main.shell, main.shell .module-wrap { overscroll-behavior-y:auto; }
 }
