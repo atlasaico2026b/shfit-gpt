@@ -458,7 +458,7 @@
 @media (pointer: coarse) and (max-width: 1024px) {
   .station-map,
   .station-map-frame {
-    touch-action: pan-y !important;
-    overscroll-behavior-x: contain !important;
+    touch-action: none !important;
+    overscroll-behavior: contain !important;
   }
 }
