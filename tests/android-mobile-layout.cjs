@@ -209,7 +209,7 @@ assert.match(iconGenerator, /\(0, 0, 0, 0\) if foreground else \(255, 255, 255, 
 assert.match(iconColors, /launcher_background">#FFFFFF/);
 assert.match(phonebookCss, /\.atlas-pb-modal \.atlas-pb-actions\{position:sticky;bottom:0/);
 assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
-assert.match(modalCss, /inset: 0 0 calc\(60px \+ env\(safe-area-inset-bottom/);
+assert.match(modalCss, /inset: 0 0 calc\(51px \+ env\(safe-area-inset-bottom/);
 assert.match(modalCss, /position: sticky;[\s\S]{0,80}bottom: 0/);
 console.log('White launcher background, visible phonebook actions and mobile dialog bounds checks passed.');
 
@@ -231,7 +231,7 @@ assert.match(themeSwitch, /'office-light'/);
 assert.match(html, /data-app-theme="office-light"/);
 assert.match(officeSkin, /--bg:\s*#f3f6fa/);
 assert.match(officeSkin, /--panel:\s*#ffffff/);
-assert.match(modalCss, /calc\(60px \+ env\(safe-area-inset-bottom/);
+assert.match(modalCss, /calc\(51px \+ env\(safe-area-inset-bottom/);
 assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
 assert.match(serviceWorker, /atlas-shift-v213-office-light-map-hold-sms/);
 assert.match(serviceWorker, /design\/skins\/office-light\.css/);
