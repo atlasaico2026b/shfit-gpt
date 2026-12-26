@@ -157,6 +157,44 @@ for (const viewport of VIEWPORTS) {
         await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(before);
       });
 
+      if (theme === 'theme-two') {
+        test('option manager scroll is isolated and does not move the page behind it', async ({ page }) => {
+          await page.locator('.app-menu-item[data-route-view="settings"]').click();
+          await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'settings');
+          await expect(page.locator('.atlas-option-manager-button')).toBeVisible();
+
+          await page.evaluate(() => {
+            const values = Array.from({ length: 60 }, (_, index) => 'مکان آزمایشی ' + (index + 1));
+            localStorage.setItem('atlasShiftOptionRegistryV1', JSON.stringify({
+              version: 1,
+              categories: {
+                location: { label: 'مکان‌ها', values },
+                activityType: { label: 'نوع فعالیت‌ها', values },
+                workType: { label: 'نوع کار', values },
+              },
+            }));
+          });
+
+          await page.locator('.atlas-option-manager-button').click();
+          const overlay = page.locator('#atlasOptionManager.open');
+          const body = page.locator('#atlasOptionManagerBody');
+          await expect(overlay).toBeVisible();
+          await expect.poll(() => body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+          await expect(page.locator('html')).toHaveClass(/atlas-option-manager-open/);
+          await expect(page.locator('body')).toHaveClass(/atlas-option-manager-open/);
+
+          const pageScrollBefore = await page.evaluate(() => document.scrollingElement.scrollTop);
+          await body.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+          expect(await page.evaluate(() => document.scrollingElement.scrollTop)).toBe(pageScrollBefore);
+
+          await page.locator('#atlasOptionManager .atlas-option-manager-close').click();
+          await expect(page.locator('#atlasOptionManager.open')).toHaveCount(0);
+          await expect(page.locator('html')).not.toHaveClass(/atlas-option-manager-open/);
+          await expect(page.locator('body')).not.toHaveClass(/atlas-option-manager-open/);
+        });
+      }
+
       test('all searchable employee fields and the Jalali calendar remain mutually exclusive', async ({ page }) => {
         await page.locator('.app-menu-item[data-route-view="employees"]').click();
         await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'employees');
