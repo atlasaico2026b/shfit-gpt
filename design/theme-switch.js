@@ -15,7 +15,7 @@
 
   var STORAGE_KEY = 'atlasShiftAppTheme';
   var DEFAULT_THEME = 'cloud-glass';
-  var THEMES = ['cloud-glass', 'theme-two'];
+  var THEMES = ['cloud-glass', 'theme-two', 'office-light'];
 
   function read() {
     try {
@@ -49,6 +49,8 @@
     var root = document.documentElement;
     root.dataset.appTheme = selected;
     root.dataset.atlasTheme = selected === 'theme-two' ? 'theme-two' : 'atlas-flat';
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', selected === 'office-light' ? '#f4f7fb' : '#171a4d');
     Array.prototype.forEach.call(document.querySelectorAll('[data-app-theme]'), function (option) {
       var active = option.dataset.appTheme === selected;
       option.classList.toggle('active', active);
