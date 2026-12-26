@@ -458,6 +458,8 @@
 
 /* A single finger is reserved for native vertical page scrolling. */
 @media (max-width: 1024px) {
+  [data-station-map],
+  [data-station-map] *,
   .station-map,
   .station-map-frame,
   .station-node {
