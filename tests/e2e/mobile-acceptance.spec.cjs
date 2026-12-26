@@ -192,11 +192,14 @@ for (const viewport of VIEWPORTS) {
       });
 
       test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
-        const card = page.locator('#dashboard .widget[data-widget="roster"]');
+        const card = page.locator('#dashboardQuickAdd');
+        await card.scrollIntoViewIfNeeded();
+        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = 0; });
         const rect = await card.boundingBox();
         expect(rect).not.toBeNull();
-        await page.locator('body > main.shell').evaluate((el) => { el.scrollTop = 0; });
-        await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 100));
+        expect(rect.y).toBeGreaterThanOrEqual(0);
+        expect(rect.y).toBeLessThan(viewport.height);
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 60));
         await page.mouse.wheel(0, 320);
         await expect.poll(() => page.locator('body > main.shell').evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
       });
