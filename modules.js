@@ -7199,6 +7199,10 @@ function renderTable(moduleKey, data) {
         pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
       }
 
+      // Once a one-second press on an editable marker becomes a drag, the
+      // station editor owns this pointer; do not also scroll the shell.
+      if (map._atlasStationDragActive && map._atlasStationLongPressPointer === event.pointerId) return;
+
       if (pan && pan.twoFinger && pointers.size >= 2) {
         const pair = Array.from(pointers.values()).filter(function (point) {
           return point.type === 'touch';
@@ -7317,23 +7321,29 @@ function renderTable(moduleKey, data) {
     if (readOnly) map.dataset.readonly = 'true';
     else delete map.dataset.readonly;
     let drag = null;
-    map.addEventListener('pointerdown', function (event) {
-      const node = event.target.closest('[data-station-id]');
-      if (!node || readOnly || event.pointerType === 'touch') return;
-      drag = { node: node, id: node.dataset.stationId, branchIndex: Number(node.dataset.branchIndex || 0), x: 0, y: 0, moved: false };
-      node.classList.add('is-dragging');
-      try { node.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
-      event.preventDefault();
-    }, { signal: signal });
-    map.addEventListener('pointermove', function (event) {
+    let touchPress = null;
+
+    function clearTouchPress(pointerId, cancelDrag) {
+      if (!touchPress || (pointerId != null && touchPress.pointerId !== pointerId)) return;
+      const pressed = touchPress;
+      if (pressed.timer) clearTimeout(pressed.timer);
+      touchPress = null;
+      if (map._atlasStationLongPressPointer === pressed.pointerId) delete map._atlasStationLongPressPointer;
+      delete map._atlasStationDragActive;
+      if (cancelDrag && drag && drag.node === pressed.node) {
+        drag.node.classList.remove('is-dragging');
+        drag = null;
+      }
+    }
+
+    function updateDragPosition(event) {
       if (!drag || readOnly) return;
       const point = zoom ? zoom.pointFromEvent(event) : null;
       if (!point) return;
       drag.x = point.x;
       drag.y = point.y;
       drag.moved = true;
-      // مرجع جایگاه در فضای ۰–۱۰۰ است (data-map-x/y) و خطوط از همان می‌کشند؛
-      // style.left/top برای نمایش، به درصدِ پنجرهٔ دیده‌شده در ضریب زوم فعلی است.
+      // The persisted location is in the full 0–100 map coordinate system.
       drag.node.dataset.mapX = drag.x;
       drag.node.dataset.mapY = drag.y;
       const z = zoom ? zoom.state : null;
@@ -7341,18 +7351,10 @@ function renderTable(moduleKey, data) {
       drag.node.style.left = ((drag.x - (z ? z.vx : 0)) * 100 / s.x).toFixed(3) + '%';
       drag.node.style.top = ((drag.y - (z ? z.vy : 0)) * 100 / s.y).toFixed(3) + '%';
       drawStationLines(map);
-    }, { signal: signal });
-    map.addEventListener('pointerup', async function (event) {
-      if (event.__atlasMapGestureMoved) return;
-      if (readOnly) {
-        // در داشبورد فقط اطلاعات مکان نمایش داده می‌شود؛ هیچ جابه‌جایی‌ای ثبت نمی‌شود.
-        const node = event.target.closest('[data-station-id]');
-        if (node) openStationInfo(node.dataset.stationId, false);
-        return;
-      }
-      if (!drag) return;
-      const current = drag;
-      drag = null;
+    }
+
+    async function finishDrag(current) {
+      if (!current) return;
       current.node.classList.remove('is-dragging');
       if (!current.moved) {
         openStationInfo(current.id, !!current.node.closest('#sectionView'));
@@ -7363,8 +7365,99 @@ function renderTable(moduleKey, data) {
       stationSetPlacement(record, current.branchIndex, current.x, current.y);
       record.updatedAt = new Date().toISOString();
       if (await saveState()) toast('جایگاه «' + stationTitle(record) + '» روی نقشه ذخیره شد.');
+    }
+
+    map.addEventListener('pointerdown', function (event) {
+      const node = event.target.closest('[data-station-id]');
+      if (event.pointerType === 'touch' && touchPress && touchPress.pointerId !== event.pointerId) {
+        // A second finger changes the gesture to map pan/pinch, not marker drag.
+        clearTouchPress(touchPress.pointerId, true);
+      }
+      if (!node || readOnly) return;
+      const branchIndex = Number(node.dataset.branchIndex || 0);
+      if (event.pointerType === 'touch') {
+        touchPress = {
+          node: node,
+          id: node.dataset.stationId,
+          branchIndex: branchIndex,
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          started: false,
+          timer: null
+        };
+        map._atlasStationLongPressPointer = event.pointerId;
+        touchPress.timer = setTimeout(function () {
+          if (!touchPress || touchPress.pointerId !== event.pointerId || !map.isConnected) return;
+          touchPress.started = true;
+          map._atlasStationDragActive = true;
+          drag = {
+            node: node,
+            id: node.dataset.stationId,
+            branchIndex: branchIndex,
+            x: Number(node.dataset.mapX || 0),
+            y: Number(node.dataset.mapY || 0),
+            moved: false
+          };
+          node.classList.add('is-dragging');
+          try { map.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+        }, 1000);
+        return;
+      }
+      drag = { node: node, id: node.dataset.stationId, branchIndex: branchIndex, x: 0, y: 0, moved: false };
+      node.classList.add('is-dragging');
+      try { node.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+      event.preventDefault();
     }, { signal: signal });
-    map.addEventListener('pointercancel', function () {
+
+    map.addEventListener('pointermove', function (event) {
+      if (touchPress && touchPress.pointerId === event.pointerId && !touchPress.started) {
+        // Before the hold completes, finger movement remains a normal page scroll.
+        // Drift beyond 10px cancels the long-press candidate.
+        if (Math.hypot(event.clientX - touchPress.startX, event.clientY - touchPress.startY) > 10) {
+          clearTouchPress(event.pointerId, false);
+        }
+      }
+      if (!drag || readOnly) return;
+      if (touchPress && touchPress.pointerId === event.pointerId && !touchPress.started) return;
+      updateDragPosition(event);
+    }, { signal: signal });
+
+    map.addEventListener('pointerup', async function (event) {
+      if (touchPress && touchPress.pointerId === event.pointerId) {
+        const pressed = touchPress;
+        const started = pressed.started;
+        clearTouchPress(event.pointerId, false);
+        if (event.__atlasMapGestureMoved) {
+          if (drag && drag.node === pressed.node) {
+            drag.node.classList.remove('is-dragging');
+            drag = null;
+          }
+          return;
+        }
+        const current = started && drag && drag.node === pressed.node ? drag : null;
+        if (current) drag = null;
+        if (current) await finishDrag(current);
+        else openStationInfo(pressed.id, !!pressed.node.closest('#sectionView'));
+        return;
+      }
+      if (event.__atlasMapGestureMoved) return;
+      if (readOnly) {
+        // Dashboard markers are informational and never persist a new position.
+        const node = event.target.closest('[data-station-id]');
+        if (node) openStationInfo(node.dataset.stationId, false);
+        return;
+      }
+      if (!drag) return;
+      const current = drag;
+      drag = null;
+      await finishDrag(current);
+    }, { signal: signal });
+
+    map.addEventListener('pointercancel', function (event) {
+      if (touchPress && (event.pointerId == null || touchPress.pointerId === event.pointerId)) {
+        clearTouchPress(touchPress.pointerId, true);
+      }
       if (!drag) return;
       drag.node.classList.remove('is-dragging');
       drag = null;
