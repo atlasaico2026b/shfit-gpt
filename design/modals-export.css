@@ -563,7 +563,9 @@
     box-shadow: 0 -8px 18px rgba(0, 0, 0, .18);
   }
 
+  /* Phonebook dialog has a taller body and sits a little higher so its
+     sticky contact actions never touch the permanent bottom navigation. */
   .atlas-pb-modal.atlas-modal-backdrop {
-    inset: 0 0 calc(51px + env(safe-area-inset-bottom, 0px)) 0;
+    inset: 0 0 calc(59px + env(safe-area-inset-bottom, 0px)) 0;
   }
 }
