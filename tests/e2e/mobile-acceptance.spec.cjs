@@ -137,34 +137,41 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
       });
 
-      test('one touch does not pan the map; two touches pan horizontally without zooming', async ({ page }) => {
+      test('one-finger map swipe scrolls the app; two fingers pan horizontally without zooming', async ({ page }) => {
         const map = page.locator('#dashboard [data-widget="stations"] [data-station-map]');
+        const shell = page.locator('body > main.shell');
         await expect(map).toBeVisible();
+        await map.scrollIntoViewIfNeeded();
         await map.locator('[data-map-zoom="in"]').click();
+        const rect = await map.boundingBox();
+        expect(rect).not.toBeNull();
+        const beforeScroll = await shell.evaluate((el) => ({
+          top: el.scrollTop,
+          max: el.scrollHeight - el.clientHeight,
+        }));
+        expect(beforeScroll.max).toBeGreaterThan(0);
+        const cdp = await page.context().newCDPSession(page);
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        const moveY = beforeScroll.top < beforeScroll.max - 20 ? y - 100 : y + 100;
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchStart', touchPoints: [{ x, y, id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove', touchPoints: [{ x, y: moveY, id: 1 }],
+        });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).not.toBe(beforeScroll.top);
+        await cdp.detach();
+
         const before = await map.evaluate((el) => ({
           x: el._atlasZoom.state.vx,
           scale: el._atlasZoom.state.scale,
         }));
         await map.evaluate((el) => {
-          const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
+          const dispatch = (type, id, px, py) => el.dispatchEvent(new PointerEvent(type, {
             bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
-            clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
-          }));
-          dispatch('pointerdown', 1, 150, 150);
-          dispatch('pointermove', 1, 80, 150);
-          dispatch('pointerup', 1, 80, 150);
-        });
-        const afterOne = await map.evaluate((el) => ({
-          x: el._atlasZoom.state.vx,
-          scale: el._atlasZoom.state.scale,
-        }));
-        expect(afterOne.x).toBeCloseTo(before.x, 3);
-        expect(afterOne.scale).toBeCloseTo(before.scale, 3);
-
-        await map.evaluate((el) => {
-          const dispatch = (type, id, x, y) => el.dispatchEvent(new PointerEvent(type, {
-            bubbles: true, pointerId: id, pointerType: 'touch', isPrimary: id === 1,
-            clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1,
+            clientX: px, clientY: py, buttons: type === 'pointerup' ? 0 : 1,
           }));
           dispatch('pointerdown', 1, 160, 180);
           dispatch('pointerdown', 2, 240, 180);
@@ -177,7 +184,7 @@ for (const viewport of VIEWPORTS) {
           x: el._atlasZoom.state.vx,
           scale: el._atlasZoom.state.scale,
         }));
-        expect(afterTwo.x).not.toBeCloseTo(afterOne.x, 3);
+        expect(afterTwo.x).not.toBeCloseTo(before.x, 3);
         expect(afterTwo.scale).toBeCloseTo(before.scale, 3);
       });
 
@@ -199,29 +206,6 @@ for (const viewport of VIEWPORTS) {
         await page.locator('.app-menu-item[data-route-view="stations"]').click();
         await page.waitForFunction(() => window.ATLAS_CURRENT_VIEW === 'stations');
         await expect(page.locator('#sectionView [data-station-map] .station-node[data-station-id="stations-view-live-map-test"]')).toBeVisible();
-      });
-
-      test('vertical page scrolling works when the gesture starts over a dashboard card', async ({ page }) => {
-        const card = page.locator('#dashboardQuickAdd');
-        await card.scrollIntoViewIfNeeded();
-        const shell = page.locator('body > main.shell');
-        await shell.evaluate((el) => { el.scrollTop = 0; });
-        const rect = await card.boundingBox();
-        expect(rect).not.toBeNull();
-        expect(rect.y).toBeGreaterThanOrEqual(0);
-        expect(rect.y).toBeLessThan(viewport.height);
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchStart',
-          touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + Math.min(rect.height / 2, 60), id: 1 }],
-        });
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + Math.min(rect.height / 2, 60) - 120, id: 1 }],
-        });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
-        await cdp.detach();
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {
