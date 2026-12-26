@@ -195,10 +195,11 @@ for (const viewport of VIEWPORTS) {
         const card = page.locator('#dashboard .widget[data-widget="roster"]');
         const rect = await card.boundingBox();
         expect(rect).not.toBeNull();
-        await page.evaluate(() => window.scrollTo(0, 0));
+        const shell = page.locator('body > main.shell');
+        await shell.evaluate((el) => { el.scrollTop = 0; });
         await page.mouse.move(rect.x + rect.width / 2, rect.y + Math.min(rect.height / 2, 100));
         await page.mouse.wheel(0, 320);
-        await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeGreaterThan(0);
+        await expect.poll(() => shell.evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(0);
       });
 
       test('place-list card uses the full width in the landscape settings layout', async ({ page }) => {
