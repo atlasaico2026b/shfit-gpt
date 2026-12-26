@@ -7217,6 +7217,7 @@ function renderTable(moduleKey, data) {
         const fy = (midY - rect.top) / rect.height;
         state.vx = pan.anchorX - fx * visible.x;
         state.vy = pan.anchorY - fy * visible.y;
+        pan.moved = true;
         apply();
         if (event.cancelable) event.preventDefault();
         return;
@@ -7246,6 +7247,10 @@ function renderTable(moduleKey, data) {
 
     function onUp(event) {
       pointers.delete(event.pointerId);
+      if (map._atlasSuppressTouchClick) {
+        event.__atlasMapGestureMoved = true;
+        if (pointers.size === 0) map._atlasSuppressTouchClick = false;
+      }
       if (pan && pan.singleTouch && pan.id === event.pointerId) {
         if (pan.moved) {
           // The station-view click handler must not open a marker after a scroll.
@@ -7254,6 +7259,10 @@ function renderTable(moduleKey, data) {
         pan = null;
         map.classList.remove('is-page-scrolling');
       } else if (pan && pan.twoFinger && pointers.size < 2) {
+        if (pan.moved) {
+          map._atlasSuppressTouchClick = true;
+          event.__atlasMapGestureMoved = true;
+        }
         pan = null;
         map.classList.remove('is-panning');
       } else if (pan && !pan.twoFinger && pan.id === event.pointerId) {
