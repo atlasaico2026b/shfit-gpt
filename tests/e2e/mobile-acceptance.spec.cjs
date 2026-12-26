@@ -363,6 +363,14 @@ for (const viewport of VIEWPORTS) {
           const button = combos.nth(index);
           await button.click();
           await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(1);
+          const overlapsTrigger = await button.evaluate((trigger) => {
+            const panel = document.querySelector('.atlas-combo-panel:not([hidden])');
+            if (!panel) return true;
+            const a = trigger.getBoundingClientRect();
+            const b = panel.getBoundingClientRect();
+            return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+          });
+          expect(overlapsTrigger).toBe(false);
           await button.click();
           await expect(page.locator('.atlas-combo-panel:visible')).toHaveCount(0);
         }
