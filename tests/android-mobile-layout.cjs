@@ -25,7 +25,7 @@ const serviceWorker = read('sw.js');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
 assert.match(gradle, /versionCode 14/);
-assert.ok(gradle.includes("versionName '1\.2\.5'"));
+assert.ok(gradle.includes("versionName '1.2.6'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
 assert.match(mobileCss, /#dashboard\.free-layout\s*\{/);
