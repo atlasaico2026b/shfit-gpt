@@ -2029,7 +2029,7 @@ function renderTable(moduleKey, data) {
     const body = encodeURIComponent('درود ' + name + '، ');
     return '<a class="module-contact-btn" href="tel:' + esc(dial) + '" title="تماس با ' + esc(name) + '" aria-label="تماس با ' + esc(name) + '">' +
       '<span aria-hidden="true">📞</span> تماس</a> ' +
-      '<a class="module-contact-btn" href="sms:' + esc(dial) + '?&body=' + body + '" title="ارسال پیام به ' + esc(name) + '" aria-label="ارسال پیام به ' + esc(name) + '">' +
+      '<a class="module-contact-btn" href="smsto:' + encodeURIComponent(dial) + '?&body=' + body + '" title="ارسال پیام به ' + esc(name) + '" aria-label="ارسال پیام به ' + esc(name) + '">' +
       '<span aria-hidden="true">💬</span> پیام</a> ';
   }
 
@@ -3342,7 +3342,9 @@ function renderTable(moduleKey, data) {
 
   function refreshCurrentView() {
     const section=document.getElementById('sectionView');
-    const view=window.ATLAS_CURRENT_VIEW||new URLSearchParams(window.location.search).get('view')||'dashboard';
+    // The module router's live view is authoritative; the global URL mirror can
+    // briefly lag after a modal submit and otherwise refresh the dashboard instead.
+    const view=currentView||window.ATLAS_CURRENT_VIEW||new URLSearchParams(window.location.search).get('view')||'dashboard';
     if (!section) return;
     if (!specs[view] && view !== 'reports' && view !== 'settings') {
       if (typeof window.ATLAS_ROUTE === 'function') window.ATLAS_ROUTE(view);
@@ -6161,11 +6163,10 @@ function renderTable(moduleKey, data) {
   // ایستگاه‌هایی که روی نقشهٔ استان فعال می‌نشینند. ایستگاهی که استانش شناخته
   // نشده روی نقشهٔ استان جاری می‌آید تا هیچ ایستگاهی از دید پنهان نشود.
   function stationMapRecords() {
-    const active = activeProvinceIds();
-    return stationRecords().filter(function (record) {
-      const owner = stationProvince(record);
-      return !owner || active.indexOf(owner.id) >= 0;
-    });
+    // The management map is the live inventory view: never hide a newly-created
+    // station just because its province is not among the currently selected
+    // province layers. Unknown/out-of-layer cities receive the normal auto slot.
+    return stationRecords();
   }
 
   function stationCityAnchor(value) {
@@ -6541,7 +6542,7 @@ function renderTable(moduleKey, data) {
     const provinceName = map ? map.name : 'استان';
     return '<section class="station-map-panel">' +
       '<div class="station-map-head"><div><h3>نقشهٔ ' + esc(provinceName) + '</h3>' +
-      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس یا دو انگشت بزرگ‌نمایی کن و با کشیدن، نقشه را جابه‌جا کن.</p></div>' +
+      '<p>هر تعداد استان را که لازم داری تیک بزن تا همه با هم روی یک نقشه بیایند. جای هر ایستگاه از روی «شهر» ثبت‌شده‌اش روی نقشه می‌نشیند؛ برای دقیق‌ترکردن، گره را بکش و برای دیدن اطلاعات کامل روی آن بزن. با چرخ ماوس یا نزدیک‌کردن و دورکردن دو انگشت بزرگ‌نمایی کن؛ با یک انگشت صفحه را اسکرول کن و با دو انگشت نقشه را در هر جهت جابه‌جا کن.</p></div>' +
       '<div class="station-map-tools">' +
       provincePickerMarkup('استان‌های نقشه') +
       '<button type="button" class="secondary-btn" data-station-action="auto">چیدمان خودکار</button>' +
@@ -7133,16 +7134,60 @@ function renderTable(moduleKey, data) {
     function onDown(event) {
       if (event.target.closest('[data-map-zoom]')) return;
       map.dataset.active = '1';
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2) {
-        pan = null;
-        const list = Array.from(pointers.values());
-        pinch = {
-          distance: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y),
-          scale: state.scale
+      const pointerType = event.pointerType || 'mouse';
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: pointerType });
+
+      const touchPoints = Array.from(pointers.entries()).filter(function (entry) {
+        return entry[1].type === 'touch';
+      });
+      if (touchPoints.length >= 2) {
+        const pair = touchPoints.slice(0, 2).map(function (entry) { return entry[1]; });
+        const midX = (pair[0].x + pair[1].x) / 2;
+        const midY = (pair[0].y + pair[1].y) / 2;
+        const distance = Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y);
+        const rect = getCachedRect();
+        if (!rect.width || !rect.height) return;
+        const visible = spans();
+        const fx = (midX - rect.left) / rect.width;
+        const fy = (midY - rect.top) / rect.height;
+        pan = {
+          twoFinger: true,
+          startMidX: midX,
+          startMidY: midY,
+          startScale: state.scale,
+          startDistance: Math.max(1, distance),
+          anchorX: state.vx + fx * visible.x,
+          anchorY: state.vy + fy * visible.y
         };
+        pinch = null;
+        // Capture both touch pointers only after the second finger arrives.
+        // This leaves a one-finger gesture free to scroll the app viewport.
+        touchPoints.slice(0, 2).forEach(function (entry) {
+          try { map.setPointerCapture(entry[0]); } catch (error) { /* optional */ }
+        });
+        if (event.cancelable) event.preventDefault();
+        map.classList.add('is-panning');
+        map.classList.remove('is-page-scrolling');
         return;
       }
+
+      if (pointerType === 'touch') {
+        // The map owns touch gestures so it can distinguish one finger from two.
+        // A single finger scrolls the containing app pane; it never moves the map.
+        const scrollElement = map.closest('main.shell') || document.scrollingElement || document.documentElement;
+        pan = {
+          singleTouch: true,
+          id: event.pointerId,
+          startY: event.clientY,
+          startScrollTop: scrollElement ? scrollElement.scrollTop : 0,
+          scrollElement: scrollElement,
+          moved: false
+        };
+        try { map.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+        return;
+      }
+
+      // Mouse dragging remains available for desktop map positioning.
       if (event.target.closest('[data-station-id]')) return;
       pan = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: state.vx, startY: state.vy };
       map.classList.add('is-panning');
@@ -7150,32 +7195,81 @@ function renderTable(moduleKey, data) {
     }
 
     function onMove(event) {
-      if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pinch && pointers.size === 2) {
-        const list = Array.from(pointers.values());
-        const distance = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
-        if (pinch.distance > 0) {
-          const midX = (list[0].x + list[1].x) / 2;
-          const midY = (list[0].y + list[1].y) / 2;
-          zoomTo(pinch.scale * (distance / pinch.distance), midX, midY);
+      if (pointers.has(event.pointerId)) {
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType || 'mouse' });
+      }
+
+      // Once a one-second press on an editable marker becomes a drag, the
+      // station editor owns this pointer; do not also scroll the shell.
+      if (map._atlasStationDragActive && map._atlasStationLongPressPointer === event.pointerId) return;
+
+      if (pan && pan.twoFinger && pointers.size >= 2) {
+        const pair = Array.from(pointers.values()).filter(function (point) {
+          return point.type === 'touch';
+        }).slice(0, 2);
+        if (pair.length < 2) return;
+        const midX = (pair[0].x + pair[1].x) / 2;
+        const midY = (pair[0].y + pair[1].y) / 2;
+        const distance = Math.max(1, Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y));
+        const rect = getCachedRect();
+        if (!rect.width || !rect.height) return;
+
+        // Finger separation controls zoom; midpoint movement pans on both axes.
+        state.scale = Math.min(maxScale, Math.max(1, pan.startScale * distance / pan.startDistance));
+        const visible = spans();
+        const fx = (midX - rect.left) / rect.width;
+        const fy = (midY - rect.top) / rect.height;
+        state.vx = pan.anchorX - fx * visible.x;
+        state.vy = pan.anchorY - fy * visible.y;
+        pan.moved = true;
+        apply();
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+
+      if (pan && pan.singleTouch && pan.id === event.pointerId) {
+        const deltaY = event.clientY - pan.startY;
+        if (Math.abs(deltaY) > 3) {
+          pan.moved = true;
+          if (pan.scrollElement) {
+            pan.scrollElement.scrollTop = Math.max(0, pan.startScrollTop - deltaY);
+          }
+          map.classList.add('is-page-scrolling');
+          if (event.cancelable) event.preventDefault();
         }
         return;
       }
-      if (!pan || pan.id !== event.pointerId) return;
-      // کشیدن پس‌زمینه = جابه‌جایی پنجرهٔ دیده‌شده در واحد نقشه (۰–۱۰۰)؛
-      // یک پیکسل صفحه در حالت زوم به جابه‌جایی ریزتر بر نقشه تبدیل می‌شود.
+
+      if (!pan || pan.twoFinger || pan.id !== event.pointerId) return;
       const rect = getCachedRect();
       if (!rect.width || !rect.height) return;
-      const s = spans();
-      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * s.x;
-      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * s.y;
+      const visible = spans();
+      state.vx = pan.startX - (event.clientX - pan.x) / rect.width * visible.x;
+      state.vy = pan.startY - (event.clientY - pan.y) / rect.height * visible.y;
       apply();
     }
 
     function onUp(event) {
       pointers.delete(event.pointerId);
-      if (pointers.size < 2) pinch = null;
-      if (pan && pan.id === event.pointerId) {
+      if (map._atlasSuppressTouchClick) {
+        event.__atlasMapGestureMoved = true;
+        if (pointers.size === 0) map._atlasSuppressTouchClick = false;
+      }
+      if (pan && pan.singleTouch && pan.id === event.pointerId) {
+        if (pan.moved) {
+          // The station-view click handler must not open a marker after a scroll.
+          event.__atlasMapGestureMoved = true;
+        }
+        pan = null;
+        map.classList.remove('is-page-scrolling');
+      } else if (pan && pan.twoFinger && pointers.size < 2) {
+        if (pan.moved) {
+          map._atlasSuppressTouchClick = true;
+          event.__atlasMapGestureMoved = true;
+        }
+        pan = null;
+        map.classList.remove('is-panning');
+      } else if (pan && !pan.twoFinger && pan.id === event.pointerId) {
         pan = null;
         map.classList.remove('is-panning');
       }
@@ -7227,23 +7321,29 @@ function renderTable(moduleKey, data) {
     if (readOnly) map.dataset.readonly = 'true';
     else delete map.dataset.readonly;
     let drag = null;
-    map.addEventListener('pointerdown', function (event) {
-      const node = event.target.closest('[data-station-id]');
-      if (!node || readOnly) return;
-      drag = { node: node, id: node.dataset.stationId, branchIndex: Number(node.dataset.branchIndex || 0), x: 0, y: 0, moved: false };
-      node.classList.add('is-dragging');
-      try { node.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
-      event.preventDefault();
-    }, { signal: signal });
-    map.addEventListener('pointermove', function (event) {
+    let touchPress = null;
+
+    function clearTouchPress(pointerId, cancelDrag) {
+      if (!touchPress || (pointerId != null && touchPress.pointerId !== pointerId)) return;
+      const pressed = touchPress;
+      if (pressed.timer) clearTimeout(pressed.timer);
+      touchPress = null;
+      if (map._atlasStationLongPressPointer === pressed.pointerId) delete map._atlasStationLongPressPointer;
+      delete map._atlasStationDragActive;
+      if (cancelDrag && drag && drag.node === pressed.node) {
+        drag.node.classList.remove('is-dragging');
+        drag = null;
+      }
+    }
+
+    function updateDragPosition(event) {
       if (!drag || readOnly) return;
       const point = zoom ? zoom.pointFromEvent(event) : null;
       if (!point) return;
       drag.x = point.x;
       drag.y = point.y;
       drag.moved = true;
-      // مرجع جایگاه در فضای ۰–۱۰۰ است (data-map-x/y) و خطوط از همان می‌کشند؛
-      // style.left/top برای نمایش، به درصدِ پنجرهٔ دیده‌شده در ضریب زوم فعلی است.
+      // The persisted location is in the full 0–100 map coordinate system.
       drag.node.dataset.mapX = drag.x;
       drag.node.dataset.mapY = drag.y;
       const z = zoom ? zoom.state : null;
@@ -7251,17 +7351,10 @@ function renderTable(moduleKey, data) {
       drag.node.style.left = ((drag.x - (z ? z.vx : 0)) * 100 / s.x).toFixed(3) + '%';
       drag.node.style.top = ((drag.y - (z ? z.vy : 0)) * 100 / s.y).toFixed(3) + '%';
       drawStationLines(map);
-    }, { signal: signal });
-    map.addEventListener('pointerup', async function (event) {
-      if (readOnly) {
-        // در داشبورد فقط اطلاعات مکان نمایش داده می‌شود؛ هیچ جابه‌جایی‌ای ثبت نمی‌شود.
-        const node = event.target.closest('[data-station-id]');
-        if (node) openStationInfo(node.dataset.stationId, false);
-        return;
-      }
-      if (!drag) return;
-      const current = drag;
-      drag = null;
+    }
+
+    async function finishDrag(current) {
+      if (!current) return;
       current.node.classList.remove('is-dragging');
       if (!current.moved) {
         openStationInfo(current.id, !!current.node.closest('#sectionView'));
@@ -7272,8 +7365,106 @@ function renderTable(moduleKey, data) {
       stationSetPlacement(record, current.branchIndex, current.x, current.y);
       record.updatedAt = new Date().toISOString();
       if (await saveState()) toast('جایگاه «' + stationTitle(record) + '» روی نقشه ذخیره شد.');
+    }
+
+    map.addEventListener('pointerdown', function (event) {
+      const node = event.target.closest('[data-station-id]');
+      if (event.pointerType === 'touch' && touchPress && touchPress.pointerId !== event.pointerId) {
+        // A second finger changes the gesture to map pan/pinch, not marker drag.
+        clearTouchPress(touchPress.pointerId, true);
+      }
+      if (!node || readOnly) return;
+      const branchIndex = Number(node.dataset.branchIndex || 0);
+      if (event.pointerType === 'touch') {
+        touchPress = {
+          node: node,
+          id: node.dataset.stationId,
+          branchIndex: branchIndex,
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          started: false,
+          timer: null
+        };
+        map._atlasStationLongPressPointer = event.pointerId;
+        touchPress.timer = setTimeout(function () {
+          if (!touchPress || touchPress.pointerId !== event.pointerId || !map.isConnected) return;
+          touchPress.started = true;
+          map._atlasStationDragActive = true;
+          drag = {
+            node: node,
+            id: node.dataset.stationId,
+            branchIndex: branchIndex,
+            x: Number(node.dataset.mapX || 0),
+            y: Number(node.dataset.mapY || 0),
+            moved: false
+          };
+          node.classList.add('is-dragging');
+          try { map.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+        }, 1000);
+        return;
+      }
+      drag = { node: node, id: node.dataset.stationId, branchIndex: branchIndex, x: 0, y: 0, moved: false };
+      node.classList.add('is-dragging');
+      try { node.setPointerCapture(event.pointerId); } catch (error) { /* optional */ }
+      event.preventDefault();
     }, { signal: signal });
-    map.addEventListener('pointercancel', function () {
+
+    map.addEventListener('pointermove', function (event) {
+      if (touchPress && touchPress.pointerId === event.pointerId && !touchPress.started) {
+        // Before the hold completes, finger movement remains a normal page scroll.
+        // Drift beyond 10px cancels the long-press candidate.
+        if (Math.hypot(event.clientX - touchPress.startX, event.clientY - touchPress.startY) > 10) {
+          clearTouchPress(event.pointerId, false);
+        }
+      }
+      if (!drag || readOnly) return;
+      if (touchPress && touchPress.pointerId === event.pointerId && !touchPress.started) return;
+      updateDragPosition(event);
+    }, { signal: signal });
+
+    map.addEventListener('pointerup', async function (event) {
+      if (touchPress && touchPress.pointerId === event.pointerId) {
+        const pressed = touchPress;
+        const started = pressed.started;
+        clearTouchPress(event.pointerId, false);
+        if (event.__atlasMapGestureMoved) {
+          if (drag && drag.node === pressed.node) {
+            drag.node.classList.remove('is-dragging');
+            drag = null;
+          }
+          return;
+        }
+        const current = started && drag && drag.node === pressed.node ? drag : null;
+        if (current) drag = null;
+        if (current) await finishDrag(current);
+        else openStationInfo(pressed.id, !!pressed.node.closest('#sectionView'));
+        return;
+      }
+      if (event.__atlasMapGestureMoved) return;
+      // Dashboard marker activation is handled by the delegated click listener below.
+      // Keeping pointerup free of UI actions avoids missed/double opens on touch devices.
+      if (readOnly || !drag) return;
+      const current = drag;
+      drag = null;
+      await finishDrag(current);
+    }, { signal: signal });
+
+    // Dashboard map: use the native click activation path for mouse, touch and keyboard.
+    // The full read-only station information modal is shared with the management map.
+    if (readOnly) {
+      map.addEventListener('click', function (event) {
+        if (event.defaultPrevented) return;
+        const node = event.target.closest('[data-station-id]');
+        if (!node || !map.contains(node)) return;
+        openStationInfo(node.dataset.stationId, false);
+      }, { signal: signal });
+    }
+
+    map.addEventListener('pointercancel', function (event) {
+      if (touchPress && (event.pointerId == null || touchPress.pointerId === event.pointerId)) {
+        clearTouchPress(touchPress.pointerId, true);
+      }
       if (!drag) return;
       drag.node.classList.remove('is-dragging');
       drag = null;
@@ -10266,7 +10457,11 @@ function renderTable(moduleKey, data) {
         }
         delete formState[moduleKey];
         clearDetachedModals();
-        refreshCurrentView();
+        const section=document.getElementById('sectionView');
+        // Always rebuild the station map from the just-saved inventory before
+        // refreshing the dashboard's independent read-only map widget.
+        if(moduleKey==='stations'&&section) render('stations',section);
+        else refreshCurrentView();
         refreshDashboard();
         toast(old?'تغییرات ذخیره شد.':'اطلاعات جدید ثبت شد.');
         // همگام‌سازی مخاطبان با کارکنان و به‌روزرسانی فهرست‌های وابسته در همین لحظه انجام می‌شود.
@@ -10532,6 +10727,10 @@ function renderTable(moduleKey, data) {
   // اسکرول صفحه نباید پنل را ببندد؛ فقط جای آن را تازه می‌کند.
   const repositionOpenCombo = function () {
     if (!combinedPanel) return;
+    if (combinedPanel.hidden) {
+      combinedPanel = null;
+      return;
+    }
     if (typeof combinedPanel.atlasPlace === 'function') combinedPanel.atlasPlace();
   };
   document.addEventListener('scroll', repositionOpenCombo, true);
@@ -10601,6 +10800,8 @@ function renderTable(moduleKey, data) {
 
     const close = function () {
       panel.hidden = true;
+      // Do not let the scroll/resize listener resurrect a closed panel.
+      if (combinedPanel === panel) combinedPanel = null;
       wrap.classList.remove('is-open');
       btn.setAttribute('aria-expanded', 'false');
       panel.style.left = '';
@@ -10608,6 +10809,8 @@ function renderTable(moduleKey, data) {
       panel.style.width = '';
       panel.style.right = '';
       panel.style.insetInlineStart = '';
+      panel.style.maxHeight = '';
+      panel.style.overflowY = '';
       if (panel.parentNode !== wrap) wrap.appendChild(panel);
       openCombos.delete(wrap);
     };
@@ -10616,21 +10819,39 @@ function renderTable(moduleKey, data) {
     const placePanel = function () {
       const rect = btn.getBoundingClientRect();
       const margin = 8;
+      const gap = 4;
+      const viewport = window.visualViewport;
+      const viewportTop = viewport ? Math.max(0, viewport.offsetTop || 0) : 0;
+      const viewportBottom = viewport
+        ? Math.min(window.innerHeight, viewportTop + viewport.height)
+        : window.innerHeight;
       const width = Math.min(Math.max(rect.width, 220), window.innerWidth - margin * 2);
       panel.style.width = width + 'px';
       panel.style.insetInlineStart = 'auto';
       panel.style.right = 'auto';
       panel.style.left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)) + 'px';
+      // Measure natural height first, then choose the side with more free space.
+      // Constrain the panel to that space so it can never cover its own trigger
+      // on short landscape screens; the panel itself remains scrollable.
+      panel.style.maxHeight = '';
+      panel.style.overflowY = '';
       panel.hidden = false;
-      const height = panel.offsetHeight;
-      let top = rect.bottom + 4;
-      if (top + height > window.innerHeight - margin) {
-        const above = rect.top - height - 4;
-        top = above >= margin ? above : Math.max(margin, window.innerHeight - height - margin);
-      }
-      panel.style.top = top + 'px';
+      const naturalHeight = panel.offsetHeight;
+      const belowSpace = Math.max(0, viewportBottom - margin - rect.bottom - gap);
+      const aboveSpace = Math.max(0, rect.top - viewportTop - margin - gap);
+      const openBelow = belowSpace >= naturalHeight || belowSpace >= aboveSpace;
+      const availableSpace = openBelow ? belowSpace : aboveSpace;
+      panel.style.maxHeight = availableSpace + 'px';
+      panel.style.overflowY = 'auto';
+      const height = Math.min(naturalHeight, availableSpace);
+      const top = openBelow
+        ? rect.bottom + gap
+        : rect.top - height - gap;
+      panel.style.top = Math.max(viewportTop + margin, Math.min(top, viewportBottom - margin - height)) + 'px';
     };
     const open = function () {
+      // Only one transient form overlay may be open at a time.
+      closeJalaliPopover();
       closeOpenCombos();
       if (panel.parentNode !== document.body) document.body.appendChild(panel);
       panel.style.position = 'fixed';
@@ -10989,6 +11210,9 @@ function renderTable(moduleKey, data) {
 
   function openJalaliPopover(wrap, opener) {
     if (!wrap) return;
+    // Searchable selects and the Jalali calendar are mutually exclusive.
+    closeOpenCombos();
+    closeJalaliPopover();
     jalaliTarget = wrap;
     jalaliOpener = opener || null;
     jalaliWheel = false;

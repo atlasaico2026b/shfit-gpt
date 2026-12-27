@@ -194,3 +194,58 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Isolate the theme-two option manager from the page behind it.
+   The modal shell owns the screen; only its body scrolls. */
+html.atlas-option-manager-open,
+body.atlas-option-manager-open {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+.atlas-option-manager-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 90vh;
+  height: 90dvh;
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.atlas-option-manager-head {
+  flex: 0 0 auto;
+}
+
+.atlas-option-manager-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+@media (max-width: 720px) {
+  .atlas-option-manager {
+    padding: max(8px, env(safe-area-inset-top, 0px)) 8px
+      max(8px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .atlas-option-manager-card {
+    width: 100%;
+    max-height: 94vh;
+    max-height: 94dvh;
+    height: 94vh;
+    height: 94dvh;
+  }
+
+  .atlas-option-manager-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+}

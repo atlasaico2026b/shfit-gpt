@@ -19,6 +19,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -94,12 +95,15 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                // Only allow the embedded app origin; anything else is dropped.
-                if ("appassets.androidplatform.net".equals(uri.getHost())) {
-                    return false;
-                }
-                return true;
+                return handleExternalUrl(request.getUrl());
+            }
+
+            // Android 6 (API 23) calls the String overload; keep native call/SMS
+            // handoff working on every supported Android version.
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleExternalUrl(Uri.parse(url));
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -134,6 +138,81 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         webView.loadUrl(APP_URL);
+    }
+
+    private boolean handleExternalUrl(Uri uri) {
+        if (uri == null) return true;
+        // Keep local app assets inside the trusted WebView.
+        if ("appassets.androidplatform.net".equals(uri.getHost())) return false;
+
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        try {
+            if ("tel".equals(scheme)) {
+                // Open the native dialer with the number prefilled. The user
+                // confirms the call; CALL_PHONE runtime permission is not needed.
+                startActivity(new Intent(Intent.ACTION_DIAL, uri));
+                return true;
+            }
+            if ("sms".equals(scheme) || "smsto".equals(scheme) ||
+                    "mms".equals(scheme) || "mmsto".equals(scheme)) {
+                // sms:/smsto: are opaque Android URIs. Their query is part of the
+                // encoded scheme-specific part, so getQueryParameter() is not safe
+                // here; parse the encoded recipient/body before creating ACTION_SENDTO.
+                String encodedPart = uri.getEncodedSchemeSpecificPart();
+                if (encodedPart == null) encodedPart = "";
+                int queryIndex = encodedPart.indexOf('?');
+                String encodedRecipient = queryIndex >= 0
+                    ? encodedPart.substring(0, queryIndex) : encodedPart;
+                String recipient = Uri.decode(encodedRecipient).trim();
+                if (recipient.isEmpty()) {
+                    Toast.makeText(this, "شمارهٔ مخاطب برای پیامک معتبر نیست.",
+                        Toast.LENGTH_LONG).show();
+                    return true;
+                }
+
+                Uri messageUri = Uri.fromParts("smsto", recipient, null);
+                Intent message = new Intent(Intent.ACTION_SENDTO, messageUri);
+                String body = extractSmsBody(encodedPart);
+                if (body != null && !body.isEmpty()) {
+                    message.putExtra("sms_body", body);
+                    message.putExtra(Intent.EXTRA_TEXT, body);
+                }
+                startActivity(message);
+                return true;
+            }
+        } catch (android.content.ActivityNotFoundException exception) {
+            Toast.makeText(this, "برنامهٔ تماس یا پیام‌رسان پیش‌فرض در دستگاه پیدا نشد.",
+                Toast.LENGTH_LONG).show();
+            return true;
+        } catch (Exception exception) {
+            Toast.makeText(this, "بازکردن برنامهٔ تماس یا پیام‌رسان ممکن نشد.",
+                Toast.LENGTH_LONG).show();
+            return true;
+        }
+        // Never navigate arbitrary external URLs or schemes inside the local app.
+        return true;
+    }
+
+    /**
+     * Extract the optional body from an sms:/smsto: opaque URI.
+     * Example: smsto:%2B98912...?&body=Hello%20there
+     */
+    static String extractSmsBody(String encodedSchemeSpecificPart) {
+        if (encodedSchemeSpecificPart == null) return null;
+        int queryIndex = encodedSchemeSpecificPart.indexOf('?');
+        if (queryIndex < 0 || queryIndex >= encodedSchemeSpecificPart.length() - 1) return null;
+
+        String query = encodedSchemeSpecificPart.substring(queryIndex + 1);
+        String[] parameters = query.split("&");
+        for (String parameter : parameters) {
+            if (parameter == null || parameter.isEmpty()) continue;
+            int equalsIndex = parameter.indexOf('=');
+            String encodedKey = equalsIndex >= 0 ? parameter.substring(0, equalsIndex) : parameter;
+            if (!"body".equalsIgnoreCase(Uri.decode(encodedKey))) continue;
+            String encodedValue = equalsIndex >= 0 ? parameter.substring(equalsIndex + 1) : "";
+            return Uri.decode(encodedValue);
+        }
+        return null;
     }
 
     private View buildErrorSurface(FrameLayout root) {
