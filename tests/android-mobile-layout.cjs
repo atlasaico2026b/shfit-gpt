@@ -24,7 +24,7 @@ const officeSkin = read('design/skins/office-light.css');
 const serviceWorker = read('sw.js');
 
 assert.ok(gradle.includes("applicationId 'com.atlas.shift.hse.android'"), 'new stable Android package avoids conflicts with earlier debug-signed attempts');
-assert.match(gradle, /versionCode 13/);
+assert.match(gradle, /versionCode 14/);
 assert.ok(gradle.includes("versionName '1\.2\.5'"));
 
 assert.match(html, /design\/android-mobile\.css/, 'Android mobile stylesheet must be loaded');
@@ -147,8 +147,8 @@ const mobileLandscapeCss = read('design/android-mobile.css');
 const stationMapCss = read('design/stations.css');
 const settingsViewCss = read('design/settings-view.css');
 const formOverlaySource = read('modules.js');
-assert.match(gradle, /versionCode 13/);
-assert.ok(gradle.includes("versionName '1.2.5'"));
+assert.match(gradle, /versionCode 14/);
+assert.ok(gradle.includes("versionName '1.2.6'"));
 assert.match(mobileLandscapeCss, /orientation:\s*landscape/);
 assert.match(mobileLandscapeCss, /touch-action:\s*pan-x/);
 assert.match(mobileLandscapeCss, /reference-group-body\s*\{/);
@@ -177,8 +177,8 @@ console.log('Closed combo panels cannot be resurrected by document scroll.');
 
 
 // ── v1.2.3 bottom dock, map gestures, station inventory and native intents ──
-assert.match(gradle, /versionCode 13/);
-assert.ok(gradle.includes("versionName '1.2.5'"));
+assert.match(gradle, /versionCode 14/);
+assert.ok(gradle.includes("versionName '1.2.6'"));
 assert.match(mobileCss, /body > aside\.app-menu\s*\{[\s\S]*?order:\s*2\s*!important/);
 assert.match(mobileCss, /body > main\.shell\s*\{[\s\S]*?order:\s*1\s*!important[\s\S]*?overflow-y:\s*auto/);
 assert.match(mobileCss, /grid-template-columns:\s*repeat\(auto-fit,\s*minmax/);
@@ -202,7 +202,7 @@ assert.match(modules, /const view=currentView\|\|window\.ATLAS_CURRENT_VIEW/);
 assert.match(modules, /if\(moduleKey==='stations'&&section\) render\('stations',section\)/);
 assert.match(activity, /shouldOverrideUrlLoading\(WebView view, String url\)/);
 assert.match(activity, /message\.putExtra\("sms_body", body\)/);
-console.log('Android 1.2.5 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
+console.log('Android 1.2.6 bottom navigation, fluid grid, map refresh, native phone intents and launcher icon checks passed.');
 
  // Launcher icons use a white backing on legacy Android and a transparent adaptive foreground.
 assert.match(iconGenerator, /\(0, 0, 0, 0\) if foreground else \(255, 255, 255, 255\)/);
@@ -213,9 +213,9 @@ assert.match(modalCss, /inset: 0 0 calc\(51px \+ env\(safe-area-inset-bottom/);
 assert.match(modalCss, /position: sticky;[\s\S]{0,80}bottom: 0/);
 console.log('White launcher background, visible phonebook actions and mobile dialog bounds checks passed.');
 
-// ── v1.2.5: touch long-press map editing, reliable native SMS, office palette ──
-assert.match(gradle, /versionCode 13/);
-assert.ok(gradle.includes("versionName '1.2.5'"));
+// ── v1.2.6: touch long-press map editing, reliable native SMS, office palette ──
+assert.match(gradle, /versionCode 14/);
+assert.ok(gradle.includes("versionName '1.2.6'"));
 assert.match(modules, /touchPress\.started\s*=\s*true/);
 assert.match(modules, /map\._atlasStationDragActive\s*=\s*true/);
 assert.match(modules, /},\s*1000\)/, 'station marker dragging starts after a one-second hold');
@@ -234,6 +234,8 @@ assert.match(officeSkin, /--panel:\s*#ffffff/);
 assert.match(modalCss, /calc\(51px \+ env\(safe-area-inset-bottom/);
 assert.ok(modalCss.includes('.atlas-pb-modal.atlas-modal-backdrop') && modalCss.includes('calc(59px + env(safe-area-inset-bottom, 0px)) 0;'), 'phonebook dialog has its own dock-safe bottom inset');
 assert.match(phonebookCss, /max-height:calc\(100% - 8px\)/);
-assert.match(serviceWorker, /atlas-shift-v215-phonebook-dock-fit/);
+assert.match(serviceWorker, /atlas-shift-v216-dashboard-station-popup/);
+assert.match(modules, /Dashboard map: use the native click activation path/);
+assert.match(modules, /openStationInfo\(node\.dataset\.stationId, false\)/);
 assert.match(serviceWorker, /design\/skins\/office-light\.css/);
-console.log('Android 1.2.5 long-press map positioning, native SMS URI parsing, office-light skin and tight modal-to-dock spacing checks passed.');
+console.log('Android 1.2.6 long-press map positioning, native SMS URI parsing, office-light skin and tight modal-to-dock spacing checks passed.');
