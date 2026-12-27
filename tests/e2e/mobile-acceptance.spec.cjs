@@ -133,8 +133,11 @@ for (const viewport of VIEWPORTS) {
             placeType: 'ایستگاه عملیاتی',
             place: 'محل آزمایشی',
             city: 'اهواز',
+            address: 'اهواز، مسیر آزمایشی',
             status: 'فعال',
             personInCharge: 'مسئول آزمایش',
+            description: 'توضیحات تکمیلی ایستگاه آزمایش',
+            distances: [{ city: 'آبادان', km: 120 }],
             branches: [{ line: 'خط آزمایش', order: 1 }],
           });
           await window.ATLAS_MODULES.saveNow();
@@ -173,6 +176,9 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('.station-info-modal')).toBeVisible();
         await expect(page.locator('.station-info-modal')).toContainText('ایستگاه آزمایش');
         await expect(page.locator('.station-info-modal')).toContainText('مسئول آزمایش');
+        await expect(page.locator('.station-info-modal')).toContainText('اهواز، مسیر آزمایشی');
+        await expect(page.locator('.station-info-modal')).toContainText('توضیحات تکمیلی ایستگاه آزمایش');
+        await expect(page.locator('.station-info-modal')).toContainText('آبادان');
       });
 
       test('one touch scrolls the app pane; two touches pan on both axes and pinch to zoom', async ({ page }) => {
