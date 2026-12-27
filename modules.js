@@ -7442,17 +7442,24 @@ function renderTable(moduleKey, data) {
         return;
       }
       if (event.__atlasMapGestureMoved) return;
-      if (readOnly) {
-        // Dashboard markers are informational and never persist a new position.
-        const node = event.target.closest('[data-station-id]');
-        if (node) openStationInfo(node.dataset.stationId, false);
-        return;
-      }
-      if (!drag) return;
+      // Dashboard marker activation is handled by the delegated click listener below.
+      // Keeping pointerup free of UI actions avoids missed/double opens on touch devices.
+      if (readOnly || !drag) return;
       const current = drag;
       drag = null;
       await finishDrag(current);
     }, { signal: signal });
+
+    // Dashboard map: use the native click activation path for mouse, touch and keyboard.
+    // The full read-only station information modal is shared with the management map.
+    if (readOnly) {
+      map.addEventListener('click', function (event) {
+        if (event.defaultPrevented) return;
+        const node = event.target.closest('[data-station-id]');
+        if (!node || !map.contains(node)) return;
+        openStationInfo(node.dataset.stationId, false);
+      }, { signal: signal });
+    }
 
     map.addEventListener('pointercancel', function (event) {
       if (touchPress && (event.pointerId == null || touchPress.pointerId === event.pointerId)) {
